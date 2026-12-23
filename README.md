@@ -34,6 +34,10 @@ swissplot equalopp lessequal unequalok fairness moral tradfam [aw=V240108b], ///
 * "Haven't thought" as a second neutral category
 swissplot services defense [aw=V240108a], over(pid3) ///
     metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
+
+* One panel per age group, with totals and a shorter neutral heading
+swissplot services [aw=V240108a], over(pid3) by(agegrp) neutralhead("Neutral") ///
+    metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense totals
 ```
 
 ## Data

@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.5.0  23dec2026}{...}
+{* *! version 0.5.1  23dec2026}{...}
 {title:Title}
 
 {p2colset 5 20 22 2}{...}
@@ -104,7 +104,8 @@ negative, such as 1 "Strongly agree" to 5 "Strongly disagree", so that the negat
 default, the left side is orange and the right side is green; use {cmd:fcolors()} to change the colors.
 
 {phang}{opt neu:tral(numlist)} names the neutral value or values. By default, {cmd:swissplot} assumes the middle
-category in an odd number of categories is the neutral category. Without {cmd:metacat()}, lower values go left and
+category in an odd number of categories is the neutral category, counting any category that is labeled but that
+nobody chose. Without {cmd:metacat()}, lower values go left and
 higher values go right, or the reverse with {cmd:lefthigh}.
 
 {phang}{opt dkna(numlist)} names a second value or values to be plotted with the neutral responses. These could be, for
@@ -133,7 +134,8 @@ the variable first.
 each age group. Use it with no more than one variable in {cmd:over()}, because several variables there already produce
 one panel each.
 
-{phang}{opt col:s(#)} sets the number of panels per row of the figure; the default is 2.
+{phang}{opt col:s(#)} sets the number of panels per row of the figure. The default is 2, or 1 if two
+would leave the bars too narrow.
 
 {phang}{cmd:sort(}{it:what} [{cmd:,} {cmd:reverse within last(}{it:numlist}{cmd:)}]{cmd:)} sorts the rows by one of the
 plotted values, with the largest at the top. {it:what} is {cmd:left}, {cmd:right}, {cmd:neutral}, {cmd:net} (right minus
@@ -154,6 +156,9 @@ ascending order unless {cmd:sort()} is given.
 order. The defaults are the variable and value labels. With several variables in {cmd:over()}, list all of
 their row labels one after another.
 
+{phang}{opt neutralh:ead("text")} replaces the heading over the neutral column, such as {cmd:neutralhead("Neutral")}. By
+default, the heading joins the labels of the neutral category and the {cmd:dkna()} category. {cmd:neutralhead("")} removes it. The legend does not change.
+
 {phang}{opt nolet:ters} drops the panel letters A, B, and so on.
 
 {dlgtab:Legend and numbers}
@@ -163,7 +168,8 @@ bars from left to right. {opt noleg:end} drops the legend.
 
 {phang}{opt tot:als} adds the total for each side at the bar ends.
 
-{phang}{opt minl:abel(#)} leaves segments below # percent unnumbered; the default is 6.
+{phang}{opt minl:abel(#)} leaves segments below # percent unnumbered; the default is 6. Numbers too wide for their segment are
+also left out.
 {opt nonum:bers} drops all numbers inside the bars. {opt for:mat(%fmt)} sets their format.
 
 {dlgtab:Appearance}
@@ -185,15 +191,6 @@ height follows from the number of rows.
 
 {phang}{it:twoway_options}, such as {cmd:name()}, {cmd:scheme()}, {cmd:title()}, and {cmd:note()}, are passed through.
 
-{title:Remarks}
-
-{pstd}One percentage point has the same length in every column and panel. Missing answers are dropped item by
-item, and percentages include the neutral category in the denominator. The graph is sized in points, so judge it from
-the exported file and not from the Graph window.
-
-{pstd}Categories that are labeled but that nobody chose still count as part of the scale, which can change which
-category is in the middle. A note reports any neutral category that {cmd:swissplot} assumes.
-
 {title:Examples}
 
 {pstd}The package includes a small extract, {cmd:swissplot_anes}, which presents data from the American National
@@ -214,6 +211,10 @@ exclude respondents who said they hadn't thought much about the issue (99).
 ({cmd:pid3}).
 
 {phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense}{p_end}
+
+{pstd}Adding {cmd:totals} prints the overall share on each side at the ends of the bars.
+
+{phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense totals}{p_end}
 
 {pstd}But who hasn't thought much about the issue? Replacing {cmd:omit(99)} with {cmd:dkna(99)} brings those respondents
 back and plots them beside the middle category.
@@ -260,7 +261,7 @@ agreement at the top.
 
 {pstd}{cmd:swissplot} also supports plotting multiple panels.
 
-{phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) by(agegrp) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense totals}{p_end}
+{phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) by(agegrp) metacat(1/3 "Less" 4 "Middle" 5/7 "More") neutralhead("Neutral") intense totals}{p_end}
 
 {title:Stored results}
 

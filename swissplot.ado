@@ -1,4 +1,4 @@
-*! swissplot 0.5.0  23dec2026
+*! swissplot 0.5.1  23dec2026
 *! Diverging stacked bars for Likert items, with the neutral category on its own baseline
 
 program define swissplot, rclass
@@ -6,7 +6,7 @@ program define swissplot, rclass
 
 	syntax varlist(numeric) [if] [in] [aweight fweight iweight pweight]		///
 		[, OVER(varlist) OVER2(varname) BY(varname)							///
-		NEUtral(numlist sort) DKNA(numlist sort) OMIT(numlist integer sort) METAcat(string asis) LEFTHigh INTense					///
+		NEUtral(numlist sort) DKNA(numlist sort) OMIT(numlist integer sort) METAcat(string asis) LEFTHigh NEUTRALHead(string asis) INTense					///
 		LEGENDOrder(numlist) CATLabels(string asis) ITEMLabels(string asis)	///
 		ROWLabels(string asis) GROUPLabels(string asis)						///
 		PANELTitles(string asis) noLETters									///
@@ -493,7 +493,18 @@ program define swissplot, rclass
 		local head2 `"`cl`i''"'
 		if `nsecond' > 1 local head2 "Other"
 		if `"`headN'"' == "" local headN `"`head2'"'
-		else local headN `"`headN' / `head2'"'
+		else {
+			* Kept in two parts as well, in case the heading has to wrap
+			local headN1 `"`headN' /"'
+			local headN2 `"`head2'"'
+			local headN  `"`headN' / `head2'"'
+		}
+	}
+	* neutralhead() replaces the whole heading; "" leaves it out
+	if `"`neutralhead'"' != "" {
+		local headN `neutralhead'
+		local headN1 ""
+		local headN2 ""
 	}
 
 	* Colors. Each side has one base color, and answers on the same side differ only
@@ -699,7 +710,8 @@ program define swissplot, rclass
 		}
 	}
 	local showpanel = (`npanel' > 1 | `"`paneltitles'"' != "")
-	if `cols' < 1 local cols = 2
+	local autocols = (`cols' < 1)
+	if `autocols' local cols = 2
 	local cols   = min(`cols', `npanel')
 	local prows  = ceil(`npanel'/`cols')
 
@@ -874,19 +886,34 @@ program define swissplot, rclass
 		if "`over2'" != "" local gutpt = `gutpt' + 1.65*`rowsize'
 		local totpt = 0
 		if "`totals'" != "" local totpt = 2.6*`rowsize'
-		local gappt = 6*`hasneut'
 		local wpt   = 72*.962*`xsize'
-		local padpt = 0
-		local hN = .52*`headsize'*ustrlen(`"`headN'"')
 		local hL = .52*`headsize'*ustrlen(`"`headL'"') + 4
 		local hR = .52*`headsize'*ustrlen(`"`headR'"') + 4
-		forvalues pass = 1/4 {
-			local u = (`wpt' - `cols'*(`gutpt' + 2*`totpt' + `gappt' + `padpt') - 8*(`cols' - 1))/(`cols'*(`maxL' + `maxN' + `maxR'))
-			* Widen if the column headings would collide
-			local gappt = `gappt' + max(0, `hasneut'*(`hN' + `hL' + 6 - ((`maxL' + `maxN')*`u' + `totpt' + `gappt')))
-			local padpt = `padpt' + max(0, `hR' - (`maxR'*`u' + `totpt' + `padpt'))
+		* Up to three tries: as is; with a two-line neutral heading, if panels are side
+		* by side and the heading takes room from the bars; and with one panel per
+		* line, if the bars are still too narrow and cols() was not given
+		local wrap = 0
+		forvalues try = 1/3 {
+			local hN = .52*`headsize'*ustrlen(`"`headN'"')
+			if `wrap' local hN = .52*`headsize'*max(ustrlen(`"`headN1'"'), ustrlen(`"`headN2'"'))
+			local gappt = 6*`hasneut'
+			local padpt = 0
+			forvalues pass = 1/4 {
+				local u = (`wpt' - `cols'*(`gutpt' + 2*`totpt' + `gappt' + `padpt') - 8*(`cols' - 1))/(`cols'*(`maxL' + `maxN' + `maxR'))
+				* Widen if the column headings would collide
+				local gappt = `gappt' + max(0, `hasneut'*(`hN' + `hL' + 6 - ((`maxL' + `maxN')*`u' + `totpt' + `gappt')))
+				local padpt = `padpt' + max(0, `hR' - (`maxR'*`u' + `totpt' + `padpt'))
+			}
+			local u = (`wpt' - `cols'*(`gutpt' + 2*`totpt' + `gappt' + `padpt') - 8*(`cols' - 1) - 1.5)/(`cols'*(`maxL' + `maxN' + `maxR'))
+			if `cols' > 1 & !`wrap' & `gappt' > 6 & `"`headN2'"' != "" local wrap = 1
+			else if `cols' > 1 & `autocols' & `u' < .7 {
+				local cols  = 1
+				local prows = `npanel'
+				local wrap  = 0
+				noisily display as text "(panels are stacked, because side by side the bars would be too narrow; cols(2) overrides this)"
+			}
+			else continue, break
 		}
-		local u = (`wpt' - `cols'*(`gutpt' + 2*`totpt' + `gappt' + `padpt') - 8*(`cols' - 1) - 1.5)/(`cols'*(`maxL' + `maxN' + `maxR'))
 		if `u' < .25 {
 			noisily display as error "not enough width for the bars; raise xsize(), lower cols(), or shorten the labels"
 			exit 198
@@ -905,7 +932,7 @@ program define swissplot, rclass
 		local block = 1.4 + `ngroup'*`gpitch' - `trim'
 		local ytop = .9 - `trim' + .1
 		if `"`headL'`headR'`headN'"' != "" local ytop = 2.2
-		if `showpanel' local ytop = 4
+		if `showpanel' local ytop = 4 + .5*`wrap'
 		local pheight = `ytop' + `nitem'*`block' + .8
 
 		gen double off = mod(panel - 1, `cols')*`shift'
@@ -957,6 +984,8 @@ program define swissplot, rclass
 			gen double mid`i' = (lo`i' + hi`i')/2
 			gen t`i' = ""
 			replace t`i' = string(p`i', "`format'") if p`i' >= `minlabel'
+			* Drop numbers wider than their segment
+			replace t`i' = "" if .556*`numsize'*ustrlen(t`i') + 1 > p`i'*`u'
 		}
 		gen tL = "{bf:" + string(sumL, "`format'") + "%}"
 		gen tR = "{bf:" + string(sumR, "`format'") + "%}"
@@ -1066,7 +1095,7 @@ program define swissplot, rclass
 			local ox = mod(`p' - 1, `cols')*`shift'
 			local oy = -floor((`p' - 1)/`cols')*`pheight'
 			local yh = `oy' + 1.35
-			local yt = `oy' + 3.2
+			local yt = `oy' + 3.2 + .5*`wrap'
 			local xh = `ox' + `xleft'
 			if `showpanel' {
 				local let ""
@@ -1077,15 +1106,20 @@ program define swissplot, rclass
 				local heads `heads' text(`yt' `xh' `"`let'{it:`pl`p''}"', placement(e) size(`panelsize'pt) color(black))
 			}
 			local xh = `ox' + `xbase'
-			if `hasneut' {
+			if `hasneut' & `wrap' {
+				local yh2 = `yh' + .9
+				local heads `heads' text(`yh2' `xh' `"{it:`headN1'}"', placement(e) size(`headsize'pt) color(black))
+				local heads `heads' text(`yh' `xh' `"{it:`headN2'}"', placement(e) size(`headsize'pt) color(black))
+			}
+			else if `hasneut' & `"`headN'"' != "" {
 				local heads `heads' text(`yh' `xh' `"{it:`headN'}"', placement(e) size(`headsize'pt) color(black))
 			}
 			if `"`headL'"' != "" {
-				local xh = `ox' - 2
+				local xh = `ox' - max(2, 3.2/`u')
 				local heads `heads' text(`yh' `xh' `"{it:`headL'}"', placement(w) size(`headsize'pt) color(black))
 			}
 			if `"`headR'"' != "" {
-				local xh = `ox' + 2
+				local xh = `ox' + max(2, 3.2/`u')
 				local heads `heads' text(`yh' `xh' `"{it:`headR'}"', placement(e) size(`headsize'pt) color(black))
 			}
 		}
