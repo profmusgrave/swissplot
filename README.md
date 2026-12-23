@@ -138,6 +138,16 @@ swissplot services [aw=V240108a], over(pid3) by(agegrp) ///
 
 ![Views on government services by party, one panel per age group](images/age_panels.png)
 
+### How to plot vertical bars
+
+```stata
+swissplot services [aw=V240108a], over(pid3) ///
+    metacat(1/3 "Less" 4 "Middle" 5/7 "More") ///
+    intense vertical
+```
+
+<img src="images/services_vertical.png" width="620" alt="Views on government services by party, as vertical bars">
+
 [`swissplot_figures.do`](swissplot_figures.do) draws every figure on this page.
 
 ## References
