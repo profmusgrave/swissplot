@@ -1,4 +1,4 @@
-*! swissplot 0.5.1  23dec2026
+*! swissplot 0.6.0  23dec2026
 *! Diverging stacked bars for Likert items, with the neutral category on its own baseline
 
 program define swissplot, rclass
@@ -6,7 +6,7 @@ program define swissplot, rclass
 
 	syntax varlist(numeric) [if] [in] [aweight fweight iweight pweight]		///
 		[, OVER(varlist) OVER2(varname) BY(varname)							///
-		NEUtral(numlist sort) DKNA(numlist sort) OMIT(numlist integer sort) METAcat(string asis) LEFTHigh NEUTRALHead(string asis) INTense					///
+		NEUtral(numlist sort) DKNA(numlist sort) OMIT(numlist integer sort) NOGRAPH(numlist integer sort) METAcat(string asis) LEFTHigh NEUTRALHead(string asis) INTense					///
 		LEGENDOrder(numlist) CATLabels(string asis) ITEMLabels(string asis)	///
 		ROWLabels(string asis) GROUPLabels(string asis)						///
 		PANELTitles(string asis) noLETters									///
@@ -74,14 +74,24 @@ program define swissplot, rclass
 		quietly levelsof `v' if `touse', local(lv)
 		local cats : list cats | lv
 	}
-	* omit() goes first, so that omitted values play no part in working out the scale
-	local cats : list cats - omit
+	* omit() and nograph() go first, so that their values play no part in working out
+	* the scale. omit() also drops them from the percentages; nograph() does not.
+	local clash : list omit & nograph
+	if "`clash'" != "" {
+		display as error "value(s) `clash' are in both omit() and nograph()"
+		exit 198
+	}
+	local hidden : list cats & nograph
+	local aside `omit' `nograph'
+	local cats : list cats - aside
 	if "`cats'" == "" error 2000
-	foreach opt in neutral dkna {
-		local clash : list omit & `opt'
-		if "`clash'" != "" {
-			display as error "value(s) `clash' are in both omit() and `opt'()"
-			exit 198
+	foreach away in omit nograph {
+		foreach opt in neutral dkna {
+			local clash : list `away' & `opt'
+			if "`clash'" != "" {
+				display as error "value(s) `clash' are in both `away'() and `opt'()"
+				exit 198
+			}
 		}
 	}
 	numlist "`cats'", sort
@@ -106,7 +116,7 @@ program define swissplot, rclass
 			}
 		}
 	}
-	local labeled : list labeled - omit
+	local labeled : list labeled - aside
 	local known : list cats | labeled
 	local known : list known - dkna
 	if "`known'" == "" {
@@ -145,7 +155,7 @@ program define swissplot, rclass
 		local merge = 0
 		if `q' == `p' + 2 {
 			local hole = `p' + 1
-			local gone : list hole in omit
+			local gone : list hole in aside
 			local plab : list posof "`p'" in labeled
 			local qlab : list posof "`q'" in labeled
 			if `plab' == 0 | `qlab' == 0 {
@@ -173,7 +183,7 @@ program define swissplot, rclass
 		foreach v of local varlist {
 			quietly count if `touse' & `v' >= `lo' & `v' <= `hi'
 			local tally = `tally' + r(N)
-			foreach c of local omit {
+			foreach c of local aside {
 				if `c' >= `lo' & `c' <= `hi' {
 					quietly count if `touse' & `v' == `c'
 					local tally = `tally' - r(N)
@@ -360,10 +370,15 @@ program define swissplot, rclass
 	local neutral `neutral' `second'
 
 	local placed `left' `neutral' `right'
-	local clash : list omit & placed
-	if "`clash'" != "" {
-		display as error "value(s) `clash' are in both omit() and metacat()"
-		exit 198
+	foreach away in omit nograph {
+		local clash : list `away' & placed
+		if "`clash'" != "" {
+			display as error "value(s) `clash' are in both `away'() and metacat()"
+			exit 198
+		}
+	}
+	if "`hidden'" != "" {
+		display as text "(not drawn but counted in the percentages: `hidden'; the bars in a row add to less than 100)"
 	}
 	local dups : list dups placed
 	if "`dups'" != "" {

@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.5.1  23dec2026}{...}
+{* *! version 0.6.0  23dec2026}{...}
 {title:Title}
 
 {p2colset 5 20 22 2}{...}
@@ -33,6 +33,7 @@ example, the score of "3" by default). Users can override these options.
 {col 5}1 to 4, no middle{col 37}nothing{col 49}      1 2 {c |} 3 4{col 67}      2 1 {c |} 4 3
 {col 5}1 to 5, 9 don't know,{col 37}{cmd:omit(-9)}{col 49}3 9   1 2 {c |} 4 5{col 67}3 9   2 1 {c |} 5 4
 {col 7}-9 refused
+{col 5}1 to 5, 9 don't know{col 37}{cmd:nograph(9)}{col 49}3     1 2 {c |} 4 5{col 67}3     2 1 {c |} 5 4
 {col 5}{hline 75}
 
 {title:Description}
@@ -115,6 +116,11 @@ apart from the scale. These answers count in the percentages.
 {phang}{opt omit(numlist)} names values to leave out, such as {cmd:omit(-9/-1)}. They are dropped from both the graph
 and the percentages in the chart. An omitted value cannot also appear in {cmd:metacat()}, {cmd:neutral()}, or
 {cmd:dkna()}.
+
+{phang}{opt nograph(numlist)} names values that are not drawn but still count in the percentages, such as
+{cmd:nograph(99)}. The other percentages are the same as if these values were drawn, so the bars in a row add to less
+than 100. To take values out of the percentages too, use {cmd:omit()}, which makes the remaining bars add to 100. A
+value cannot appear in both, or in {cmd:nograph()} and {cmd:metacat()}, {cmd:neutral()}, or {cmd:dkna()}.
 
 {phang}{opt int:ense} places the most extreme values next to the dividing line. By default, answers follow the order of
 the variable, or the reverse with {cmd:lefthigh}, so the extreme values are at the outer ends. In a four-category
