@@ -26,7 +26,7 @@ Inspired by Nick Cox's whimsically named `floatplot` command, the name of this c
 
 ## Examples
 
-The package includes a small extract, `swissplot_anes`, which presents data from the American National Election Studies (ANES) 2024 Time Series Study (American National Election Studies 2025).
+The package includes a small extract, `swissplot_anes`, which presents data from the American National Election Studies (ANES) 2024 Time Series Study (American National Election Studies 2025). Run the examples from a do-file.
 
 ```stata
 sysuse swissplot_anes, clear
@@ -37,7 +37,8 @@ sysuse swissplot_anes, clear
 To demonstrate the basic operations of `swissplot`, we use this 7-point indicator of ANES respondents' views of government services versus spending. A value of 1 indicates respondents' views that government should provide many fewer services to reduce spending; a value of 7 indicates support for providing many more services even if spending rises. We exclude respondents who said they hadn't thought much about the issue (99).
 
 ```stata
-swissplot services [aw=V240108a], omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
+swissplot services [aw=V240108a], omit(99) ///
+    metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
 ```
 
 ![Views on government services, all respondents](images/services.png)
@@ -45,7 +46,8 @@ swissplot services [aw=V240108a], omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "Mo
 Using the `over()` option allows us to see how respondents' views on the issue differ by party identification (`pid3`).
 
 ```stata
-swissplot services [aw=V240108a], over(pid3) omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
+swissplot services [aw=V240108a], over(pid3) omit(99) ///
+    metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
 ```
 
 ![Views on government services by party](images/services_party.png)
@@ -53,7 +55,9 @@ swissplot services [aw=V240108a], over(pid3) omit(99) metacat(1/3 "Less" 4 "Midd
 Adding `totals` prints the overall share on each side at the ends of the bars.
 
 ```stata
-swissplot services [aw=V240108a], over(pid3) omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense totals
+swissplot services [aw=V240108a], over(pid3) omit(99) ///
+    metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense ///
+    totals
 ```
 
 ![Views on government services by party, with totals](images/services_totals.png)
@@ -61,7 +65,8 @@ swissplot services [aw=V240108a], over(pid3) omit(99) metacat(1/3 "Less" 4 "Midd
 But who hasn't thought much about the issue? Replacing `omit(99)` with `dkna(99)` brings those respondents back and plots them beside the middle category.
 
 ```stata
-swissplot services [aw=V240108a], over(pid3) dkna(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
+swissplot services [aw=V240108a], over(pid3) dkna(99) ///
+    metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
 ```
 
 ![Views on government services by party, with "Haven't thought" beside the middle category](images/services_dkna.png)
@@ -71,7 +76,8 @@ swissplot services [aw=V240108a], over(pid3) dkna(99) metacat(1/3 "Less" 4 "Midd
 Respondents were asked whether they agree or disagree that "The world is always changing and we should adjust our view of moral behavior to those changes." Responses ran from 1 "Agree strongly" to 5 "Disagree strongly".
 
 ```stata
-swissplot moral [aw=V240108b], over(pid3) metacat(1 2 "Agree" 3 "Neither" 4 5 "Disagree")
+swissplot moral [aw=V240108b], over(pid3) ///
+    metacat(1 2 "Agree" 3 "Neither" 4 5 "Disagree")
 ```
 
 ![Views on changing morality by party, with agreement on the left](images/moral.png)
@@ -79,7 +85,9 @@ swissplot moral [aw=V240108b], over(pid3) metacat(1 2 "Agree" 3 "Neither" 4 5 "D
 Using the `lefthigh` option flips the sides for an intuitive presentation.
 
 ```stata
-swissplot moral [aw=V240108b], over(pid3) metacat(1 2 "Agree" 3 "Neither" 4 5 "Disagree") lefthigh
+swissplot moral [aw=V240108b], over(pid3) ///
+    metacat(1 2 "Agree" 3 "Neither" 4 5 "Disagree") ///
+    lefthigh
 ```
 
 ![Views on changing morality by party, with disagreement on the left](images/moral_lefthigh.png)
@@ -89,7 +97,9 @@ swissplot moral [aw=V240108b], over(pid3) metacat(1 2 "Agree" 3 "Neither" 4 5 "D
 The ANES asked respondents whether they approve or disapprove of how then-President Joe Biden was handling his job, from 1 "Approve strongly" to 4 "Disapprove strongly". By default, `swissplot` splits the scale in half with no neutral column.
 
 ```stata
-swissplot presapp [aw=V240108a], over(pid3) metacat(1 2 "Approve" 3 4 "Disapprove") lefthigh intense
+swissplot presapp [aw=V240108a], over(pid3) ///
+    metacat(1 2 "Approve" 3 4 "Disapprove") lefthigh ///
+    intense
 ```
 
 ![Approval of President Biden by party, with no neutral column](images/presapp.png)
@@ -108,7 +118,10 @@ The ANES asked whether respondents agree or disagree with six statements about e
 Responses ranged from 1 "Agree strongly" to 5 "Disagree strongly", with 3 as the "Neither agree nor disagree" level. `swissplot` allows us to plot these on one chart quickly. Here, `sort(right)` puts the statement with the most agreement at the top.
 
 ```stata
-swissplot equalopp lessequal unequalok fairness moral tradfam [aw=V240108b], metacat(1 2 "Agree" 3 "Neither" 4 5 "Disagree") lefthigh intense sort(right)
+swissplot equalopp lessequal unequalok fairness moral ///
+    tradfam [aw=V240108b], ///
+    metacat(1 2 "Agree" 3 "Neither" 4 5 "Disagree") ///
+    lefthigh intense sort(right)
 ```
 
 ![Six statements about equality and moral values, sorted by agreement](images/items.png)
@@ -118,7 +131,9 @@ swissplot equalopp lessequal unequalok fairness moral tradfam [aw=V240108b], met
 `swissplot` also supports plotting multiple panels.
 
 ```stata
-swissplot services [aw=V240108a], over(pid3) by(agegrp) metacat(1/3 "Less" 4 "Middle" 5/7 "More") neutralhead("Neutral") intense totals
+swissplot services [aw=V240108a], over(pid3) by(agegrp) ///
+    metacat(1/3 "Less" 4 "Middle" 5/7 "More") ///
+    neutralhead("Neutral") intense totals
 ```
 
 ![Views on government services by party, one panel per age group](images/age_panels.png)
