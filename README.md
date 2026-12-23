@@ -121,6 +121,8 @@ swissplot equalopp lessequal unequalok fairness moral tradfam [aw=V240108b], met
 swissplot services [aw=V240108a], over(pid3) by(agegrp) metacat(1/3 "Less" 4 "Middle" 5/7 "More") neutralhead("Neutral") intense totals
 ```
 
+![Views on government services by party, one panel per age group](images/age_panels.png)
+
 [`swissplot_figures.do`](swissplot_figures.do) draws every figure on this page.
 
 ## References
