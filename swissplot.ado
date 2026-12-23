@@ -1,4 +1,4 @@
-*! swissplot 0.6.0  23dec2026
+*! swissplot 0.7.0  23dec2026
 *! Diverging stacked bars for Likert items, with the neutral category on its own baseline
 
 program define swissplot, rclass
@@ -14,9 +14,17 @@ program define swissplot, rclass
 		FCOLors(string asis) GRAYscale NUMColors(string asis)				///
 		NUMSize(real 0) ROWSize(real 0) ITEMSize(real 10.5)					///
 		HEADSize(real 9) PANELSize(real 13) LEGENDSize(real 8.5)			///
-		BARWidth(real .88) COLs(integer 0) XSIZe(real 7) YSIZe(real 0)		///
-		SCHeme(string) SORT(string) * ]
+		BARWidth(real .88) COLs(integer 0) XSIZe(real 0) YSIZe(real 0)		///
+		SCHeme(string) SORT(string) VERTical LEGENDPos(string) * ]
 
+	if !inlist("`legendpos'", "", "right", "bottom") {
+		display as error "legendpos() must be right or bottom"
+		exit 198
+	}
+	if "`legendpos'" == "right" & "`vertical'" == "" {
+		display as error "legendpos(right) works only with vertical"
+		exit 198
+	}
 	marksample touse, novarlist
 
 	* String variables in over(), over2(), and by() are encoded on the fly
@@ -461,7 +469,8 @@ program define swissplot, rclass
 	}
 	local visual `neutral' `Lout' `Rin'
 
-	if "`legendorder'" == "" local legendorder `visual'
+	local autoorder = ("`legendorder'" == "")
+	if `autoorder' local legendorder `visual'
 	local bad : list legendorder - cats
 	if "`bad'" != "" {
 		display as error "legendorder(): `bad' is not a category"
@@ -885,257 +894,650 @@ program define swissplot, rclass
 			replace row = newrow
 		}
 
-		* -----------------------------------------------------------------
-		* 4. Layout. Text is sized in points, bars in percentage points;
-		*    u = points of page width per percentage point of bar.
-		* -----------------------------------------------------------------
-		summarize sumL, meanonly
-		local maxL = r(max)
-		summarize sumN, meanonly
-		local maxN = r(max)
-		summarize sumR, meanonly
-		local maxR = r(max)
-
-		local hasneut = ("`neutral'" != "")
-		local gutpt = .52*`rowsize'*`maxlen' + 4
-		if "`over2'" != "" local gutpt = `gutpt' + 1.65*`rowsize'
-		local totpt = 0
-		if "`totals'" != "" local totpt = 2.6*`rowsize'
-		local wpt   = 72*.962*`xsize'
-		local hL = .52*`headsize'*ustrlen(`"`headL'"') + 4
-		local hR = .52*`headsize'*ustrlen(`"`headR'"') + 4
-		* Up to three tries: as is; with a two-line neutral heading, if panels are side
-		* by side and the heading takes room from the bars; and with one panel per
-		* line, if the bars are still too narrow and cols() was not given
-		local wrap = 0
-		forvalues try = 1/3 {
-			local hN = .52*`headsize'*ustrlen(`"`headN'"')
-			if `wrap' local hN = .52*`headsize'*max(ustrlen(`"`headN1'"'), ustrlen(`"`headN2'"'))
-			local gappt = 6*`hasneut'
-			local padpt = 0
-			forvalues pass = 1/4 {
-				local u = (`wpt' - `cols'*(`gutpt' + 2*`totpt' + `gappt' + `padpt') - 8*(`cols' - 1))/(`cols'*(`maxL' + `maxN' + `maxR'))
-				* Widen if the column headings would collide
-				local gappt = `gappt' + max(0, `hasneut'*(`hN' + `hL' + 6 - ((`maxL' + `maxN')*`u' + `totpt' + `gappt')))
-				local padpt = `padpt' + max(0, `hR' - (`maxR'*`u' + `totpt' + `padpt'))
+		if "`vertical'" != "" {
+			* -------------------------------------------------------------
+			* 4a. Vertical layout. The right side goes up and the left side down, and
+			*     neutral answers stand on their own line at the bottom.
+			*     Across, columns are 1 apart and cp = points per column.
+			*     Up, bars are in percentage points and vp = points per percentage point.
+			* -------------------------------------------------------------
+			foreach side in L N R {
+				summarize sum`side', meanonly
+				local max`side' = r(max)
 			}
-			local u = (`wpt' - `cols'*(`gutpt' + 2*`totpt' + `gappt' + `padpt') - 8*(`cols' - 1) - 1.5)/(`cols'*(`maxL' + `maxN' + `maxR'))
-			if `cols' > 1 & !`wrap' & `gappt' > 6 & `"`headN2'"' != "" local wrap = 1
-			else if `cols' > 1 & `autocols' & `u' < .7 {
-				local cols  = 1
-				local prows = `npanel'
-				local wrap  = 0
-				noisily display as text "(panels are stacked, because side by side the bars would be too narrow; cols(2) overrides this)"
-			}
-			else continue, break
-		}
-		if `u' < .25 {
-			noisily display as error "not enough width for the bars; raise xsize(), lower cols(), or shorten the labels"
-			exit 198
-		}
-		local tot   = `totpt'/`u'
-		local xbase = -(`maxL' + `tot')
-		if `hasneut' local xbase = -(`maxL' + `tot' + `gappt'/`u' + `maxN')
-		local xleft  = `xbase' - `gutpt'/`u'
-		local xright = `maxR' + `tot' + `padpt'/`u'
-		local shift  = `xright' - `xleft' + 8/`u'
-		local xend   = `xright' + (`cols' - 1)*`shift' + 1.5/`u'
+			local hasneut = ("`neutral'" != "")
+			local ncell = _N
+			local dototal = ("`totals'" != "")
 
-		* Rows are 1 apart; a title row sits above each item's block
-		local trim = 0
-		if !`showitem' local trim = .9
-		local block = 1.4 + `ngroup'*`gpitch' - `trim'
-		local ytop = .9 - `trim' + .1
-		if `"`headL'`headR'`headN'"' != "" local ytop = 2.2
-		if `showpanel' local ytop = 4 + .5*`wrap'
-		local pheight = `ytop' + `nitem'*`block' + .8
-
-		gen double off = mod(panel - 1, `cols')*`shift'
-		gen double yof = -floor((panel - 1)/`cols')*`pheight'
-		gen double nrow = .
-		forvalues j = 1/`nrowvar' {
-			replace nrow = `nrow`j'' if ov == `j'
-		}
-		gen double ytitle = yof - (item - 1)*`block'
-		gen double y = ytitle - (.5 + `gpad' + (`maxrow' - nrow)/2 + row + (grp - 1)*`gpitch' - `trim')
-		gen double ybt = ytitle - (.9 - `trim')
-		gen double ybb = ytitle - (`block' - .8)
-		gen double ygrp = ytitle - (.5 + `gpad' + (`maxrow' + 1)/2 + (grp - 1)*`gpitch' - `trim')
-
-		bysort panel item grp (row): gen byte onegrp = (_n == 1)
-		bysort panel item (grp row): gen byte oneitem = (_n == 1)
-
-		* Segment ends, working outward from each baseline
-		gen double x0 = off
-		gen double cum = 0
-		foreach c of local Lin {
-			local i : list posof "`c'" in cats
-			gen double hi`i' = off - cum
-			replace cum = cum + p`i'
-			gen double lo`i' = off - cum
-		}
-		replace cum = 0
-		foreach c of local Rin {
-			local i : list posof "`c'" in cats
-			gen double lo`i' = off + cum
-			replace cum = cum + p`i'
-			gen double hi`i' = off + cum
-		}
-		gen double xb = off + (`xbase')
-		replace cum = 0
-		foreach c of local neutral {
-			local i : list posof "`c'" in cats
-			gen double lo`i' = xb + cum
-			replace cum = cum + p`i'
-			gen double hi`i' = xb + cum
-		}
-		gen double xg0 = xb + sumN
-		gen double xg1 = off - sumL - `tot'
-		gen double xL  = off - sumL
-		gen double xR  = off + sumR
-		gen double xgrp = off + (`xleft') + .5*`rowsize'/`u'
-		gen double xttl = off + (`xleft')
-		forvalues i = 1/`ncat' {
-			gen double mid`i' = (lo`i' + hi`i')/2
-			gen t`i' = ""
-			replace t`i' = string(p`i', "`format'") if p`i' >= `minlabel'
-			* Drop numbers wider than their segment
-			replace t`i' = "" if .556*`numsize'*ustrlen(t`i') + 1 > p`i'*`u'
-		}
-		gen tL = "{bf:" + string(sumL, "`format'") + "%}"
-		gen tR = "{bf:" + string(sumR, "`format'") + "%}"
-		gen titem = "{bf:" + itemlab + "}"
-
-		* Legend keys: widths estimated from the text, wrapped if too long
-		local ybars = -(`prows' - 1)*`pheight' - `nitem'*`block'
-		local nkey : word count `legendorder'
-		local ksum = 0
-		local kmax = 0
-		forvalues k = 1/`nkey' {
-			local c : word `k' of `legendorder'
-			local i : list posof "`c'" in cats
-			local kw = 11 + .52*`legendsize'*ustrlen(`"`cl`i''"') + 16
-			local ksum = `ksum' + `kw'
-			local kmax = max(`kmax', `kw')
-		}
-		local klim = `wpt'
-		if `ksum' - 16 > `wpt' {
-			local klim = min(`wpt', `ksum'/ceil(`ksum'/`wpt') + `kmax'/2)
-		}
-		local krow = 1
-		local kpt  = 0
-		forvalues k = 1/`nkey' {
-			local c : word `k' of `legendorder'
-			local i : list posof "`c'" in cats
-			local kw = 11 + .52*`legendsize'*ustrlen(`"`cl`i''"') + 16
-			if `kpt' + `kw' - 16 > `klim' & `kpt' > 0 {
-				local kwid`krow' = `kpt' - 16
-				local krow = `krow' + 1
-				local kpt  = 0
-			}
-			local krow`k' = `krow'
-			local kbeg`k' = `kpt'
-			local kpt = `kpt' + `kw'
-		}
-		local kwid`krow' = `kpt' - 16
-
-		local ylo = `ybars'
-		if "`legend'" != "nolegend" {
-			local ylo = `ybars' - 2 - 1.2*(`krow' - 1)
-			local nold = _N
-			local nnew = _N + `nkey'
-			set obs `nnew'
-			gen long key = _n - `nold' if _n > `nold'
-			gen double xk0 = .
-			gen double yk  = .
-			gen tk = ""
-			forvalues k = 1/`nkey' {
-				local c : word `k' of `legendorder'
-				local i : list posof "`c'" in cats
-				local r = `krow`k''
-				replace xk0 = `xleft' + ((`wpt' - `kwid`r'')/2 + `kbeg`k'')/`u' if key == `k'
-				replace yk  = `ybars' - 1.3 - 1.2*(`r' - 1) if key == `k'
-				replace tk  = `"`cl`i''"' if key == `k'
-			}
-			gen double xk1 = xk0 + 7/`u'
-			gen double xk2 = xk1 + 2/`u'
-		}
-		if `ysize' == 0 local ysize = round(.28 + (`ytop' - (`ylo'))*1.43*max(`rowsize', 8.5)/72, .01)
-
-		* -----------------------------------------------------------------
-		* 5. Draw
-		* -----------------------------------------------------------------
-		local box  horizontal fintensity(100) lcolor(gs6) lwidth(vthin)
-		local axis lcolor(gs2) lwidth(thin)
-		local none msymbol(i) mlabgap(0) mlabcolor(black)
-
-		local plots ""
-		if `hasneut' & "`guides'" != "noguides" {
-			local plots (pcspike y xg0 y xg1, lcolor(gs13) lwidth(vthin))
-		}
-		forvalues i = 1/`ncat' {
-			local plots `plots' (rbar lo`i' hi`i' y, `box' barwidth(`barwidth') fcolor("`fc`i''"))
-		}
-		local plots `plots' (pcspike ybt x0 ybb x0 if oneitem == 1, `axis')
-		if `hasneut' {
-			local plots `plots' (pcspike ybt xb ybb xb if oneitem == 1, `axis')
-		}
-		if "`numbers'" != "nonumbers" {
-			forvalues i = 1/`ncat' {
-				local plots `plots' (scatter y mid`i', msymbol(i) mlabel(t`i') mlabposition(0) mlabsize(`numsize'pt) mlabcolor("`nc`i''"))
-			}
-		}
-		local plots `plots' (scatter y xb, `none' mlabel(rowlab) mlabposition(9) mlabsize(`rowsize'pt))
-		if "`over2'" != "" {
-			local plots `plots' (scatter ygrp xgrp if onegrp == 1, msymbol(i) mlabel(grplab) mlabposition(0) mlabangle(90) mlabsize(`rowsize'pt) mlabcolor(black))
-		}
-		if `showitem' {
-			local plots `plots' (scatter ytitle xttl if oneitem == 1, `none' mlabel(titem) mlabposition(3) mlabsize(`itemsize'pt))
-		}
-		if "`totals'" != "" {
-			local plots `plots' (scatter y xL, `none' mlabel(tL) mlabposition(9) mlabsize(`rowsize'pt))
-			local plots `plots' (scatter y xR, `none' mlabel(tR) mlabposition(3) mlabsize(`rowsize'pt))
-		}
-		if "`legend'" != "nolegend" {
-			forvalues k = 1/`nkey' {
-				local c : word `k' of `legendorder'
-				local i : list posof "`c'" in cats
-				local plots `plots' (rbar xk0 xk1 yk if key == `k', `box' barwidth(.6) fcolor("`fc`i''"))
-			}
-			local plots `plots' (scatter yk xk2, `none' mlabel(tk) mlabposition(3) mlabsize(`legendsize'pt))
-		}
-
-		local heads ""
-		forvalues p = 1/`npanel' {
-			local ox = mod(`p' - 1, `cols')*`shift'
-			local oy = -floor((`p' - 1)/`cols')*`pheight'
-			local yh = `oy' + 1.35
-			local yt = `oy' + 3.2 + .5*`wrap'
-			local xh = `ox' + `xleft'
-			if `showpanel' {
-				local let ""
-				if "`letters'" != "noletters" & `npanel' > 1 {
-					local L : word `p' of `c(ALPHA)'
-					local let "{bf:`L'} "
+			* Headings go in the left margin, wrapped at 15 characters
+			local headpt = 0
+			foreach side in L N R {
+				local hl`side' = 0
+				local k = 1
+				local t : piece 1 15 of `"`head`side''"', nobreak
+				while `"`t'"' != "" {
+					local hl`side' = `k'
+					local hd`side'_`k' `"`t'"'
+					local headpt = max(`headpt', .52*`headsize'*ustrlen(`"`t'"'))
+					local k = `k' + 1
+					local t : piece `k' 15 of `"`head`side''"', nobreak
 				}
-				local heads `heads' text(`yt' `xh' `"`let'{it:`pl`p''}"', placement(e) size(`panelsize'pt) color(black))
 			}
-			local xh = `ox' + `xbase'
-			if `hasneut' & `wrap' {
-				local yh2 = `yh' + .9
-				local heads `heads' text(`yh2' `xh' `"{it:`headN1'}"', placement(e) size(`headsize'pt) color(black))
-				local heads `heads' text(`yh' `xh' `"{it:`headN2'}"', placement(e) size(`headsize'pt) color(black))
+			local headpt = `headpt' + 8
+
+			* Longest row label, and the longest word in any of them
+			local wordpt = 0
+			local fullpt = 0
+			forvalues o = 1/`ncell' {
+				local t = rowlab[`o']
+				local fullpt = max(`fullpt', .52*`rowsize'*ustrlen(`"`t'"'))
+				local k : word count `t'
+				forvalues w = 1/`k' {
+					local tw : word `w' of `t'
+					local wordpt = max(`wordpt', .52*`rowsize'*ustrlen(`"`tw'"') + 1)
+				}
 			}
-			else if `hasneut' & `"`headN'"' != "" {
-				local heads `heads' text(`yh' `xh' `"{it:`headN'}"', placement(e) size(`headsize'pt) color(black))
+
+			* Widest legend key, for a legend at the right
+			local nkey : word count `legendorder'
+			local keypt = 0
+			forvalues k = 1/`nkey' {
+				local c : word `k' of `legendorder'
+				local i : list posof "`c'" in cats
+				local keypt = max(`keypt', 21 + .52*`legendsize'*ustrlen(`"`cl`i''"'))
 			}
-			if `"`headL'"' != "" {
-				local xh = `ox' - max(2, 3.2/`u')
-				local heads `heads' text(`yh' `xh' `"{it:`headL'}"', placement(w) size(`headsize'pt) color(black))
+
+			* Column width: as many panels per line as the row labels allow. The figure is
+			* at most 7 inches wide, or 7.5 with the legend at the right.
+			local gp = `maxrow' + .6
+			local across = `nitem'*`ngroup'*`gp'
+			local colsgiven = `cols'
+			foreach where in bottom right {
+				local side_`where' = 0
+				local xmax = 7
+				if "`where'" == "right" {
+					local side_`where' = `keypt'
+					local xmax = 7.5
+				}
+				if `xsize' != 0 local xmax = `xsize'
+				local room = 72*.962*`xmax' - `headpt' - 2 - `side_`where''
+				local cols_`where' = `colsgiven'
+				if `autocols' local cols_`where' = `npanel'
+				local cp_`where' = `room'/(`cols_`where''*`across' + .3*(`cols_`where'' - 1))
+				if `autocols' {
+					while `cols_`where'' > 1 & `cp_`where'' < `wordpt' {
+						local cols_`where' = `cols_`where'' - 1
+						local cp_`where' = `room'/(`cols_`where''*`across' + .3*(`cols_`where'' - 1))
+					}
+				}
 			}
-			if `"`headR'"' != "" {
-				local xh = `ox' + max(2, 3.2/`u')
-				local heads `heads' text(`yh' `xh' `"{it:`headR'}"', placement(e) size(`headsize'pt) color(black))
+			* The legend goes at the right, unless that would squeeze the columns
+			local where `legendpos'
+			if "`legend'" == "nolegend" local where bottom
+			if "`where'" == "" {
+				local where right
+				if `cols_right' < `cols_bottom' local where bottom
+				if `cp_right' < `wordpt' & `cp_bottom' >= `wordpt' local where bottom
+				if `cp_right' < 14 local where bottom
+			}
+			local cols   = `cols_`where''
+			local cp     = `cp_`where''
+			local sidept = `side_`where''
+			local prows  = ceil(`npanel'/`cols')
+			local ncol   = `cols'*`across' + .3*(`cols' - 1)
+			if `xsize' == 0 {
+				local cpfit = `cp'
+				local cp = min(`cpfit', max(44, min(`fullpt' + 6, 80)))
+				if "`where'" == "bottom" local cp = max(`cp', min(`cpfit', (300 - `headpt' - 2)/`ncol'))
+			}
+			local wpt = `headpt' + 2 + `cp'*`ncol' + `sidept'
+			if `xsize' == 0 local xsize = round(`wpt'/(72*.962), .01)
+			* At the right, the legend runs from top to bottom like the segments
+			if "`where'" == "right" & `autoorder' {
+				local flip ""
+				foreach c of local legendorder {
+					local flip `c' `flip'
+				}
+				local legendorder `flip'
+			}
+			if `cp' < 10 {
+				noisily display as error "not enough width for the columns; raise xsize(), lower cols(), or drop vertical"
+				exit 198
+			}
+
+			* Row labels wrap under their columns, or turn sideways if a word is too wide
+			local turn = (`cp' < `wordpt')
+			local width = max(int((`cp' - 1)/(.52*`rowsize')), 1)
+			local nrl = 1
+			gen rlab1 = rowlab
+			if !`turn' {
+				replace rlab1 = ""
+				forvalues o = 1/`ncell' {
+					local t = rowlab[`o']
+					local k = 1
+					local tw : piece 1 `width' of `"`t'"', nobreak
+					while `"`tw'"' != "" {
+						if `k' > `nrl' {
+							gen rlab`k' = ""
+							local nrl = `k'
+						}
+						replace rlab`k' = `"`tw'"' in `o'
+						local k = `k' + 1
+						local tw : piece `k' `width' of `"`t'"', nobreak
+					}
+				}
+			}
+			local rlabpt = 4 + 1.15*`rowsize'*`nrl'
+			if `turn' local rlabpt = 4 + `fullpt'
+
+			* Names of row groups go under the row labels, and item titles above the bars
+			local ngl = 0
+			local nil = 0
+			local gwidth = max(int(`gp'*`cp'/(.56*`rowsize')), 1)
+			local iwidth = max(int(`ngroup'*`gp'*`cp'/(.56*`itemsize')), 1)
+			foreach what in g i {
+				if "`what'" == "g" & "`over2'" == "" continue
+				if "`what'" == "i" & !`showitem' continue
+				local source grplab
+				if "`what'" == "i" local source itemlab
+				forvalues o = 1/`ncell' {
+					local t = `source'[`o']
+					local k = 1
+					local tw : piece 1 ``what'width' of `"`t'"', nobreak
+					while `"`tw'"' != "" {
+						if `k' > `n`what'l' {
+							gen `what'lab`k' = ""
+							local n`what'l = `k'
+						}
+						replace `what'lab`k' = "{bf:" + `"`tw'"' + "}" in `o'
+						local k = `k' + 1
+						local tw : piece `k' ``what'width' of `"`t'"', nobreak
+					}
+				}
+			}
+			local labpt = `rlabpt' + 1.15*`rowsize'*`ngl' + 3*(`ngl' > 0)
+
+			* Legend keys under the graph, wrapped if too long
+			local ksum = 0
+			local kmax = 0
+			forvalues k = 1/`nkey' {
+				local c : word `k' of `legendorder'
+				local i : list posof "`c'" in cats
+				local kw`k' = 11 + .52*`legendsize'*ustrlen(`"`cl`i''"') + 16
+				local ksum = `ksum' + `kw`k''
+				local kmax = max(`kmax', `kw`k'')
+			}
+			local klim = `wpt'
+			if `ksum' - 16 > `wpt' local klim = min(`wpt', `ksum'/ceil(`ksum'/`wpt') + `kmax'/2)
+			local krow = 1
+			local kpt  = 0
+			forvalues k = 1/`nkey' {
+				if `kpt' + `kw`k'' - 16 > `klim' & `kpt' > 0 {
+					local kwid`krow' = `kpt' - 16
+					local krow = `krow' + 1
+					local kpt  = 0
+				}
+				local krow`k' = `krow'
+				local kbeg`k' = `kpt'
+				local kpt = `kpt' + `kw`k''
+			}
+			local kwid`krow' = `kpt' - 16
+			local legpt = 0
+			if "`legend'" != "nolegend" & "`where'" == "bottom" local legpt = 14 + 12.5*`krow'
+
+			* Bar height: 1.6 points per percentage point, or less if the figure would be
+			* taller than 9 inches; ysize() overrides this
+			local totpt  = 1.35*`rowsize'*`dototal'
+			local headup = 4 + 1.2*`itemsize'*`nil' + 1.7*`panelsize'*`showpanel'
+			local line   = 1.15*`headsize'
+			local vp     = 1.6
+			forvalues pass = 1/3 {
+				local gappt = 6*`hasneut'
+				if `hasneut' local gappt = max(`gappt', `line'*(`hlN' + `hlL') + 6 - (`maxL' + `maxN')*`vp' - `totpt')
+				local padpt = max(0, `line'*`hlR' + 3 - `maxR'*`vp' - `totpt')
+				local fixed = `prows'*(2*`totpt' + `gappt' + `padpt' + `labpt' + `headup') + 14*(`prows' - 1) + `legpt'
+				local ymax  = 9
+				if `ysize' != 0 local ymax = `ysize'
+				local vfit = (72*`ymax' - 20 - `fixed')/(`prows'*(`maxL' + `maxN' + `maxR'))
+				local vp   = `vfit'
+				if `ysize' == 0 local vp = min(1.6, `vfit')
+				if `vp' < .4 {
+					noisily display as error "not enough height for the bars; raise ysize() or cols()"
+					exit 198
+				}
+			}
+			local above = `maxR'*`vp' + `totpt' + `padpt' + `headup'
+			local base  = `maxL'*`vp' + `totpt' + `gappt' + `maxN'*`vp'
+			local pitch = `above' + `base' + `labpt' + 14
+			local ytop  = `above'/`vp'
+			local ybars = -(`prows'*`pitch' - 14 - `above')/`vp'
+			local ylo   = `ybars' - `legpt'/`vp'
+			* A legend at the right is centered on the height of the graph
+			local ymid  = (`above' - `headup' - `padpt' - (`prows' - 1)*`pitch' - `base')/2
+			if "`where'" == "right" {
+				local ytop = max(`ytop', (`ymid' + 6.25*`nkey')/`vp')
+				local ylo  = min(`ylo', (`ymid' - 6.25*`nkey')/`vp')
+			}
+			local xleft = -`headpt'/`cp'
+			local xend  = `xleft' + `wpt'/`cp'
+			if `ysize' == 0 local ysize = round(.28 + (`ytop' - `ylo')*`vp'/72, .01)
+
+			gen double xo = mod(panel - 1, `cols')*(`across' + .3)
+			gen double y0 = -floor((panel - 1)/`cols')*`pitch'/`vp'
+			gen double yb = y0 - `base'/`vp'
+			gen double nrow = .
+			forvalues j = 1/`nrowvar' {
+				replace nrow = `nrow`j'' if ov == `j'
+			}
+			gen double xbk = xo + (item - 1)*`ngroup'*`gp'
+			gen double xc  = xbk + (grp - 1)*`gp' + (`maxrow' - nrow)/2 + row - .2
+			gen double xax0 = xbk + .05
+			gen double xax1 = xbk + `ngroup'*`gp' - .05
+			gen double xgrp = xbk + (grp - .5)*`gp'
+			bysort panel item grp (row): gen byte onegrp = (_n == 1)
+			bysort panel item (grp row): gen byte oneitem = (_n == 1)
+
+			* Segment ends, working outward from each line
+			gen double cum = 0
+			foreach c of local Lin {
+				local i : list posof "`c'" in cats
+				gen double hi`i' = y0 - cum
+				replace cum = cum + p`i'
+				gen double lo`i' = y0 - cum
+			}
+			replace cum = 0
+			foreach c of local Rin {
+				local i : list posof "`c'" in cats
+				gen double lo`i' = y0 + cum
+				replace cum = cum + p`i'
+				gen double hi`i' = y0 + cum
+			}
+			replace cum = 0
+			foreach c of local neutral {
+				local i : list posof "`c'" in cats
+				gen double lo`i' = yb + cum
+				replace cum = cum + p`i'
+				gen double hi`i' = yb + cum
+			}
+			forvalues i = 1/`ncat' {
+				gen double mid`i' = (lo`i' + hi`i')/2
+				gen t`i' = ""
+				replace t`i' = string(p`i', "`format'") if p`i' >= `minlabel'
+				* Drop numbers that do not fit their segment
+				replace t`i' = "" if .75*`numsize' + 1.5 > p`i'*`vp'
+				replace t`i' = "" if .556*`numsize'*ustrlen(t`i') + 1 > `barwidth'*`cp'
+			}
+			gen double yg0 = yb + sumN
+			gen double yg1 = y0 - sumL - `totpt'/`vp'
+			gen double yL  = y0 - sumL - .65*`rowsize'/`vp'
+			gen double yR  = y0 + sumR + .65*`rowsize'/`vp'
+			gen tL = "{bf:" + string(sumL, "`format'") + "%}"
+			gen tR = "{bf:" + string(sumR, "`format'") + "%}"
+			forvalues k = 1/`nrl' {
+				gen double yrl`k' = yb - (4 + 1.15*`rowsize'*(`k' - .5))/`vp'
+			}
+			if `turn' replace yrl1 = yb - (4 + .26*`rowsize'*ustrlen(rlab1))/`vp'
+			forvalues k = 1/`ngl' {
+				gen double ygl`k' = yb - (`rlabpt' + 3 + 1.15*`rowsize'*(`k' - .5))/`vp'
+			}
+			forvalues k = 1/`nil' {
+				gen double yil`k' = y0 + (`above' - `headup' + 4 + 1.2*`itemsize'*(`nil' - `k' + .5))/`vp'
+			}
+
+			if "`legend'" != "nolegend" {
+				local nnew = `ncell' + `nkey'
+				set obs `nnew'
+				gen long key = _n - `ncell' if _n > `ncell'
+				gen double xk0 = .
+				gen double yk  = .
+				gen tk = ""
+				forvalues k = 1/`nkey' {
+					local c : word `k' of `legendorder'
+					local i : list posof "`c'" in cats
+					local r = `krow`k''
+					replace xk0 = `xleft' + ((`wpt' - `kwid`r'')/2 + `kbeg`k'')/`cp' if key == `k'
+					replace yk  = `ybars' - (14 + 12.5*(`r' - 1))/`vp' if key == `k'
+					if "`where'" == "right" {
+						replace xk0 = `xleft' + (`wpt' - `keypt' + 12)/`cp' if key == `k'
+						replace yk  = (`ymid' + 12.5*((`nkey' + 1)/2 - `k'))/`vp' if key == `k'
+					}
+					replace tk  = `"`cl`i''"' if key == `k'
+				}
+				gen double xk1 = xk0 + 7/`cp'
+				gen double xk2 = xk1 + 2/`cp'
+			}
+
+			* -------------------------------------------------------------
+			* 5a. Draw the vertical graph
+			* -------------------------------------------------------------
+			local box  fintensity(100) lcolor(gs6) lwidth(vthin)
+			local axis lcolor(gs2) lwidth(thin)
+			local none msymbol(i) mlabgap(0) mlabcolor(black)
+
+			local plots ""
+			if `hasneut' & "`guides'" != "noguides" {
+				local plots (pcspike yg0 xc yg1 xc, lcolor(gs13) lwidth(vthin))
+			}
+			forvalues i = 1/`ncat' {
+				local plots `plots' (rbar lo`i' hi`i' xc, `box' barwidth(`barwidth') fcolor("`fc`i''"))
+			}
+			local plots `plots' (pcspike y0 xax0 y0 xax1 if oneitem == 1, `axis')
+			if `hasneut' {
+				local plots `plots' (pcspike yb xax0 yb xax1 if oneitem == 1, `axis')
+			}
+			if "`numbers'" != "nonumbers" {
+				forvalues i = 1/`ncat' {
+					local plots `plots' (scatter mid`i' xc, msymbol(i) mlabel(t`i') mlabposition(0) mlabsize(`numsize'pt) mlabcolor("`nc`i''"))
+				}
+			}
+			local angle ""
+			if `turn' local angle mlabangle(90)
+			forvalues k = 1/`nrl' {
+				local plots `plots' (scatter yrl`k' xc, `none' mlabel(rlab`k') mlabposition(0) mlabsize(`rowsize'pt) `angle')
+			}
+			forvalues k = 1/`ngl' {
+				local plots `plots' (scatter ygl`k' xgrp if onegrp == 1, `none' mlabel(glab`k') mlabposition(0) mlabsize(`rowsize'pt))
+			}
+			forvalues k = 1/`nil' {
+				local plots `plots' (scatter yil`k' xax0 if oneitem == 1, `none' mlabel(ilab`k') mlabposition(3) mlabsize(`itemsize'pt))
+			}
+			if `dototal' {
+				local plots `plots' (scatter yL xc, `none' mlabel(tL) mlabposition(0) mlabsize(`rowsize'pt))
+				local plots `plots' (scatter yR xc, `none' mlabel(tR) mlabposition(0) mlabsize(`rowsize'pt))
+			}
+			if "`legend'" != "nolegend" {
+				local keyh = 7.2/`vp'
+				forvalues k = 1/`nkey' {
+					local c : word `k' of `legendorder'
+					local i : list posof "`c'" in cats
+					local plots `plots' (rbar xk0 xk1 yk if key == `k', horizontal `box' barwidth(`keyh') fcolor("`fc`i''"))
+				}
+				local plots `plots' (scatter yk xk2, `none' mlabel(tk) mlabposition(3) mlabsize(`legendsize'pt))
+			}
+
+			local heads ""
+			local xh = -4/`cp'
+			forvalues p = 1/`npanel' {
+				local oy = -floor((`p' - 1)/`cols')*`pitch'/`vp'
+				if `showpanel' {
+					local let ""
+					if "`letters'" != "noletters" & `npanel' > 1 {
+						local L : word `p' of `c(ALPHA)'
+						local let "{bf:`L'} "
+					}
+					local xt = mod(`p' - 1, `cols')*(`across' + .3)
+					local yt = `oy' + (`above' - .8*`panelsize')/`vp'
+					local heads `heads' text(`yt' `xt' `"`let'{it:`pl`p''}"', placement(e) size(`panelsize'pt) color(black))
+				}
+				* The headings are the same for every panel on a line, so they appear once
+				if mod(`p' - 1, `cols') == 0 {
+					foreach side in L N R {
+						forvalues k = 1/`hl`side'' {
+							local yh = `oy' + (3 + `line'*(`hlR' - `k' + .5))/`vp'
+							if "`side'" == "L" local yh = `oy' - (3 + `line'*(`k' - .5))/`vp'
+							if "`side'" == "N" local yh = `oy' + (`line'*(`hlN' - `k' + .5) - `base')/`vp'
+							if "`side'" != "N" | `hasneut' {
+								local heads `heads' text(`yh' `xh' `"{it:`hd`side'_`k''}"', placement(w) size(`headsize'pt) color(black))
+							}
+						}
+					}
+				}
+			}
+		}
+		else {
+			* -----------------------------------------------------------------
+			* 4. Layout. Text is sized in points, bars in percentage points;
+			*    u = points of page width per percentage point of bar.
+			* -----------------------------------------------------------------
+			summarize sumL, meanonly
+			local maxL = r(max)
+			summarize sumN, meanonly
+			local maxN = r(max)
+			summarize sumR, meanonly
+			local maxR = r(max)
+
+			local hasneut = ("`neutral'" != "")
+			local gutpt = .52*`rowsize'*`maxlen' + 4
+			if "`over2'" != "" local gutpt = `gutpt' + 1.65*`rowsize'
+			local totpt = 0
+			if "`totals'" != "" local totpt = 2.6*`rowsize'
+			if `xsize' == 0 local xsize = 7
+			local wpt   = 72*.962*`xsize'
+			local hL = .52*`headsize'*ustrlen(`"`headL'"') + 4
+			local hR = .52*`headsize'*ustrlen(`"`headR'"') + 4
+			* Up to three tries: as is; with a two-line neutral heading, if panels are side
+			* by side and the heading takes room from the bars; and with one panel per
+			* line, if the bars are still too narrow and cols() was not given
+			local wrap = 0
+			forvalues try = 1/3 {
+				local hN = .52*`headsize'*ustrlen(`"`headN'"')
+				if `wrap' local hN = .52*`headsize'*max(ustrlen(`"`headN1'"'), ustrlen(`"`headN2'"'))
+				local gappt = 6*`hasneut'
+				local padpt = 0
+				forvalues pass = 1/4 {
+					local u = (`wpt' - `cols'*(`gutpt' + 2*`totpt' + `gappt' + `padpt') - 8*(`cols' - 1))/(`cols'*(`maxL' + `maxN' + `maxR'))
+					* Widen if the column headings would collide
+					local gappt = `gappt' + max(0, `hasneut'*(`hN' + `hL' + 6 - ((`maxL' + `maxN')*`u' + `totpt' + `gappt')))
+					local padpt = `padpt' + max(0, `hR' - (`maxR'*`u' + `totpt' + `padpt'))
+				}
+				local u = (`wpt' - `cols'*(`gutpt' + 2*`totpt' + `gappt' + `padpt') - 8*(`cols' - 1) - 1.5)/(`cols'*(`maxL' + `maxN' + `maxR'))
+				if `cols' > 1 & !`wrap' & `gappt' > 6 & `"`headN2'"' != "" local wrap = 1
+				else if `cols' > 1 & `autocols' & `u' < .7 {
+					local cols  = 1
+					local prows = `npanel'
+					local wrap  = 0
+					noisily display as text "(panels are stacked, because side by side the bars would be too narrow; cols(2) overrides this)"
+				}
+				else continue, break
+			}
+			if `u' < .25 {
+				noisily display as error "not enough width for the bars; raise xsize(), lower cols(), or shorten the labels"
+				exit 198
+			}
+			local tot   = `totpt'/`u'
+			local xbase = -(`maxL' + `tot')
+			if `hasneut' local xbase = -(`maxL' + `tot' + `gappt'/`u' + `maxN')
+			local xleft  = `xbase' - `gutpt'/`u'
+			local xright = `maxR' + `tot' + `padpt'/`u'
+			local shift  = `xright' - `xleft' + 8/`u'
+			local xend   = `xright' + (`cols' - 1)*`shift' + 1.5/`u'
+
+			* Rows are 1 apart; a title row sits above each item's block
+			local trim = 0
+			if !`showitem' local trim = .9
+			local block = 1.4 + `ngroup'*`gpitch' - `trim'
+			local ytop = .9 - `trim' + .1
+			if `"`headL'`headR'`headN'"' != "" local ytop = 2.2
+			if `showpanel' local ytop = 4 + .5*`wrap'
+			local pheight = `ytop' + `nitem'*`block' + .8
+
+			gen double off = mod(panel - 1, `cols')*`shift'
+			gen double yof = -floor((panel - 1)/`cols')*`pheight'
+			gen double nrow = .
+			forvalues j = 1/`nrowvar' {
+				replace nrow = `nrow`j'' if ov == `j'
+			}
+			gen double ytitle = yof - (item - 1)*`block'
+			gen double y = ytitle - (.5 + `gpad' + (`maxrow' - nrow)/2 + row + (grp - 1)*`gpitch' - `trim')
+			gen double ybt = ytitle - (.9 - `trim')
+			gen double ybb = ytitle - (`block' - .8)
+			gen double ygrp = ytitle - (.5 + `gpad' + (`maxrow' + 1)/2 + (grp - 1)*`gpitch' - `trim')
+
+			bysort panel item grp (row): gen byte onegrp = (_n == 1)
+			bysort panel item (grp row): gen byte oneitem = (_n == 1)
+
+			* Segment ends, working outward from each baseline
+			gen double x0 = off
+			gen double cum = 0
+			foreach c of local Lin {
+				local i : list posof "`c'" in cats
+				gen double hi`i' = off - cum
+				replace cum = cum + p`i'
+				gen double lo`i' = off - cum
+			}
+			replace cum = 0
+			foreach c of local Rin {
+				local i : list posof "`c'" in cats
+				gen double lo`i' = off + cum
+				replace cum = cum + p`i'
+				gen double hi`i' = off + cum
+			}
+			gen double xb = off + (`xbase')
+			replace cum = 0
+			foreach c of local neutral {
+				local i : list posof "`c'" in cats
+				gen double lo`i' = xb + cum
+				replace cum = cum + p`i'
+				gen double hi`i' = xb + cum
+			}
+			gen double xg0 = xb + sumN
+			gen double xg1 = off - sumL - `tot'
+			gen double xL  = off - sumL
+			gen double xR  = off + sumR
+			gen double xgrp = off + (`xleft') + .5*`rowsize'/`u'
+			gen double xttl = off + (`xleft')
+			forvalues i = 1/`ncat' {
+				gen double mid`i' = (lo`i' + hi`i')/2
+				gen t`i' = ""
+				replace t`i' = string(p`i', "`format'") if p`i' >= `minlabel'
+				* Drop numbers wider than their segment
+				replace t`i' = "" if .556*`numsize'*ustrlen(t`i') + 1 > p`i'*`u'
+			}
+			gen tL = "{bf:" + string(sumL, "`format'") + "%}"
+			gen tR = "{bf:" + string(sumR, "`format'") + "%}"
+			gen titem = "{bf:" + itemlab + "}"
+
+			* Legend keys: widths estimated from the text, wrapped if too long
+			local ybars = -(`prows' - 1)*`pheight' - `nitem'*`block'
+			local nkey : word count `legendorder'
+			local ksum = 0
+			local kmax = 0
+			forvalues k = 1/`nkey' {
+				local c : word `k' of `legendorder'
+				local i : list posof "`c'" in cats
+				local kw = 11 + .52*`legendsize'*ustrlen(`"`cl`i''"') + 16
+				local ksum = `ksum' + `kw'
+				local kmax = max(`kmax', `kw')
+			}
+			local klim = `wpt'
+			if `ksum' - 16 > `wpt' {
+				local klim = min(`wpt', `ksum'/ceil(`ksum'/`wpt') + `kmax'/2)
+			}
+			local krow = 1
+			local kpt  = 0
+			forvalues k = 1/`nkey' {
+				local c : word `k' of `legendorder'
+				local i : list posof "`c'" in cats
+				local kw = 11 + .52*`legendsize'*ustrlen(`"`cl`i''"') + 16
+				if `kpt' + `kw' - 16 > `klim' & `kpt' > 0 {
+					local kwid`krow' = `kpt' - 16
+					local krow = `krow' + 1
+					local kpt  = 0
+				}
+				local krow`k' = `krow'
+				local kbeg`k' = `kpt'
+				local kpt = `kpt' + `kw'
+			}
+			local kwid`krow' = `kpt' - 16
+
+			local ylo = `ybars'
+			if "`legend'" != "nolegend" {
+				local ylo = `ybars' - 2 - 1.2*(`krow' - 1)
+				local nold = _N
+				local nnew = _N + `nkey'
+				set obs `nnew'
+				gen long key = _n - `nold' if _n > `nold'
+				gen double xk0 = .
+				gen double yk  = .
+				gen tk = ""
+				forvalues k = 1/`nkey' {
+					local c : word `k' of `legendorder'
+					local i : list posof "`c'" in cats
+					local r = `krow`k''
+					replace xk0 = `xleft' + ((`wpt' - `kwid`r'')/2 + `kbeg`k'')/`u' if key == `k'
+					replace yk  = `ybars' - 1.3 - 1.2*(`r' - 1) if key == `k'
+					replace tk  = `"`cl`i''"' if key == `k'
+				}
+				gen double xk1 = xk0 + 7/`u'
+				gen double xk2 = xk1 + 2/`u'
+			}
+			if `ysize' == 0 local ysize = round(.28 + (`ytop' - (`ylo'))*1.43*max(`rowsize', 8.5)/72, .01)
+
+			* -----------------------------------------------------------------
+			* 5. Draw
+			* -----------------------------------------------------------------
+			local box  horizontal fintensity(100) lcolor(gs6) lwidth(vthin)
+			local axis lcolor(gs2) lwidth(thin)
+			local none msymbol(i) mlabgap(0) mlabcolor(black)
+
+			local plots ""
+			if `hasneut' & "`guides'" != "noguides" {
+				local plots (pcspike y xg0 y xg1, lcolor(gs13) lwidth(vthin))
+			}
+			forvalues i = 1/`ncat' {
+				local plots `plots' (rbar lo`i' hi`i' y, `box' barwidth(`barwidth') fcolor("`fc`i''"))
+			}
+			local plots `plots' (pcspike ybt x0 ybb x0 if oneitem == 1, `axis')
+			if `hasneut' {
+				local plots `plots' (pcspike ybt xb ybb xb if oneitem == 1, `axis')
+			}
+			if "`numbers'" != "nonumbers" {
+				forvalues i = 1/`ncat' {
+					local plots `plots' (scatter y mid`i', msymbol(i) mlabel(t`i') mlabposition(0) mlabsize(`numsize'pt) mlabcolor("`nc`i''"))
+				}
+			}
+			local plots `plots' (scatter y xb, `none' mlabel(rowlab) mlabposition(9) mlabsize(`rowsize'pt))
+			if "`over2'" != "" {
+				local plots `plots' (scatter ygrp xgrp if onegrp == 1, msymbol(i) mlabel(grplab) mlabposition(0) mlabangle(90) mlabsize(`rowsize'pt) mlabcolor(black))
+			}
+			if `showitem' {
+				local plots `plots' (scatter ytitle xttl if oneitem == 1, `none' mlabel(titem) mlabposition(3) mlabsize(`itemsize'pt))
+			}
+			if "`totals'" != "" {
+				local plots `plots' (scatter y xL, `none' mlabel(tL) mlabposition(9) mlabsize(`rowsize'pt))
+				local plots `plots' (scatter y xR, `none' mlabel(tR) mlabposition(3) mlabsize(`rowsize'pt))
+			}
+			if "`legend'" != "nolegend" {
+				forvalues k = 1/`nkey' {
+					local c : word `k' of `legendorder'
+					local i : list posof "`c'" in cats
+					local plots `plots' (rbar xk0 xk1 yk if key == `k', `box' barwidth(.6) fcolor("`fc`i''"))
+				}
+				local plots `plots' (scatter yk xk2, `none' mlabel(tk) mlabposition(3) mlabsize(`legendsize'pt))
+			}
+
+			local heads ""
+			forvalues p = 1/`npanel' {
+				local ox = mod(`p' - 1, `cols')*`shift'
+				local oy = -floor((`p' - 1)/`cols')*`pheight'
+				local yh = `oy' + 1.35
+				local yt = `oy' + 3.2 + .5*`wrap'
+				local xh = `ox' + `xleft'
+				if `showpanel' {
+					local let ""
+					if "`letters'" != "noletters" & `npanel' > 1 {
+						local L : word `p' of `c(ALPHA)'
+						local let "{bf:`L'} "
+					}
+					local heads `heads' text(`yt' `xh' `"`let'{it:`pl`p''}"', placement(e) size(`panelsize'pt) color(black))
+				}
+				local xh = `ox' + `xbase'
+				if `hasneut' & `wrap' {
+					local yh2 = `yh' + .9
+					local heads `heads' text(`yh2' `xh' `"{it:`headN1'}"', placement(e) size(`headsize'pt) color(black))
+					local heads `heads' text(`yh' `xh' `"{it:`headN2'}"', placement(e) size(`headsize'pt) color(black))
+				}
+				else if `hasneut' & `"`headN'"' != "" {
+					local heads `heads' text(`yh' `xh' `"{it:`headN'}"', placement(e) size(`headsize'pt) color(black))
+				}
+				if `"`headL'"' != "" {
+					local xh = `ox' - max(2, 3.2/`u')
+					local heads `heads' text(`yh' `xh' `"{it:`headL'}"', placement(w) size(`headsize'pt) color(black))
+				}
+				if `"`headR'"' != "" {
+					local xh = `ox' + max(2, 3.2/`u')
+					local heads `heads' text(`yh' `xh' `"{it:`headR'}"', placement(e) size(`headsize'pt) color(black))
+				}
 			}
 		}
 		if "`scheme'" != "" local scheme scheme(`scheme')

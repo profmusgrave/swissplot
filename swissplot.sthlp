@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.6.0  23dec2026}{...}
+{* *! version 0.7.0  23dec2026}{...}
 {title:Title}
 
 {p2colset 5 20 22 2}{...}
@@ -150,6 +150,12 @@ or net support.) {cmd:reverse} places the smallest value at the top. {cmd:last()
 {cmd:over()} variable at the bottom of the plot. {cmd:within} sorts each group or panel separately; otherwise, they all
 share one order.
 
+{phang}{opt vert:ical} plots the bars as vertical bar charts rather than horizontal bars. What would be on the right goes
+above the line, what would be on the left goes below it, and neutral answers stand on their own line at the bottom. The
+other options keep their names: {cmd:sort(right)} sorts by what is above the line, {cmd:sort(left)} by what is below it,
+with the largest at the left, and {cmd:lefthigh} puts the high values below the line. Names of {cmd:over2()} groups
+appear under the bars. Unless {cmd:cols()} is given, as many panels share a line as the labels allow.
+
 {pstd}{cmd:over()}, {cmd:over2()}, and {cmd:by()} accept numeric or string variables. Rows run from top to bottom in
 ascending order unless {cmd:sort()} is given.
 
@@ -171,6 +177,10 @@ default, the heading joins the labels of the neutral category and the {cmd:dkna(
 
 {phang}{opt legendo:rder(numlist)} sets the legend order by answer value. The default matches the
 bars from left to right. {opt noleg:end} drops the legend.
+
+{phang}{opt legendp:os(right|bottom)} places the legend of a {cmd:vertical} graph. The default is {cmd:right}, in the order
+of the bars from top to bottom, or {cmd:bottom} if there is not enough width. Horizontal graphs always have the legend
+at the bottom.
 
 {phang}{opt tot:als} adds the total for each side at the bar ends.
 
@@ -194,7 +204,8 @@ the numbers inside the bars, one per answer.
 {opt nogui:des} drops the thin guide lines.
 
 {phang}{opt xsiz:e(#)} and {opt ysiz:e(#)} set the figure size in inches. The default width is 7, and the
-height follows from the number of rows.
+height follows from the number of rows. With {cmd:vertical}, both follow from the number of bars, up to 7.5 inches wide
+and 9 inches tall.
 
 {phang}{it:twoway_options}, such as {cmd:name()}, {cmd:scheme()}, {cmd:title()}, and {cmd:note()}, are passed through.
 
@@ -269,6 +280,10 @@ agreement at the top.
 {pstd}{cmd:swissplot} also supports plotting multiple panels.
 
 {phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) by(agegrp) metacat(1/3 "Less" 4 "Middle" 5/7 "More") neutralhead("Neutral") intense totals}{p_end}
+
+{pstd}{bf:6. How to plot vertical bars}
+
+{phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense vertical}{p_end}
 
 {title:Stored results}
 
