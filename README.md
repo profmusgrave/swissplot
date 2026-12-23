@@ -34,10 +34,10 @@ sysuse swissplot_anes, clear
 
 ### Do Democrats and Republicans want different things from government?
 
-To demonstrate the basic operations of `swissplot`, we use this 7-point indicator of ANES respondents' views of government services versus spending. A value of 1 indicates respondents' views that government should provide many fewer services to reduce spending; a value of 7 indicates support for providing many more services even if spending rises. We exclude respondents who said they hadn't thought much about the issue (99).
+To demonstrate the basic operations of `swissplot`, we use this 7-point indicator of ANES respondents' views of government services versus spending. A value of 1 indicates respondents' views that government should provide many fewer services to reduce spending; a value of 7 indicates support for providing many more services even if spending rises. We count respondents who said they hadn't thought much about the issue (99) in the percentages, but do not draw them.
 
 ```stata
-swissplot services [aw=V240108a], omit(99) ///
+swissplot services [aw=V240108a], nograph(99) ///
     metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
 ```
 
@@ -46,7 +46,7 @@ swissplot services [aw=V240108a], omit(99) ///
 Using the `over()` option allows us to see how respondents' views on the issue differ by party identification (`pid3`).
 
 ```stata
-swissplot services [aw=V240108a], over(pid3) omit(99) ///
+swissplot services [aw=V240108a], over(pid3) nograph(99) ///
     metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
 ```
 
@@ -55,14 +55,14 @@ swissplot services [aw=V240108a], over(pid3) omit(99) ///
 Adding `totals` prints the overall share on each side at the ends of the bars.
 
 ```stata
-swissplot services [aw=V240108a], over(pid3) omit(99) ///
-    metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense ///
-    totals
+swissplot services [aw=V240108a], over(pid3) nograph(99) ///
+    metacat(1/3 "Less" 4 "Middle" 5/7 "More") ///
+    intense totals
 ```
 
 ![Views on government services by party, with totals](images/services_totals.png)
 
-But who hasn't thought much about the issue? Replacing `omit(99)` with `dkna(99)` brings those respondents back and plots them beside the middle category.
+But who hasn't thought much about the issue? Replacing `nograph(99)` with `dkna(99)` brings those respondents back and plots them beside the middle category.
 
 ```stata
 swissplot services [aw=V240108a], over(pid3) dkna(99) ///
@@ -98,8 +98,8 @@ The ANES asked respondents whether they approve or disapprove of how then-Presid
 
 ```stata
 swissplot presapp [aw=V240108a], over(pid3) ///
-    metacat(1 2 "Approve" 3 4 "Disapprove") lefthigh ///
-    intense
+    metacat(1 2 "Approve" 3 4 "Disapprove") ///
+    lefthigh intense
 ```
 
 ![Approval of President Biden by party, with no neutral column](images/presapp.png)

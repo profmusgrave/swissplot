@@ -210,20 +210,20 @@ Election Studies (ANES) 2024 Time Series Study (American National Election Studi
 {pstd}To demonstrate the basic operations of {cmd:swissplot}, we use this 7-point indicator of ANES respondents' views of
 government services versus spending. A value of 1 indicates respondents' views that government should provide many fewer
 services to reduce spending; a value of 7 indicates support for providing many more services even if spending rises. We
-exclude respondents who said they hadn't thought much about the issue (99).
+count respondents who said they hadn't thought much about the issue (99) in the percentages, but do not draw them.
 
-{phang2}{cmd:. swissplot services [aw=V240108a], omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense}{p_end}
+{phang2}{cmd:. swissplot services [aw=V240108a], nograph(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense}{p_end}
 
 {pstd}Using the {cmd:over()} option allows us to see how respondents' views on the issue differ by party identification
 ({cmd:pid3}).
 
-{phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense}{p_end}
+{phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) nograph(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense}{p_end}
 
 {pstd}Adding {cmd:totals} prints the overall share on each side at the ends of the bars.
 
-{phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense totals}{p_end}
+{phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) nograph(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense totals}{p_end}
 
-{pstd}But who hasn't thought much about the issue? Replacing {cmd:omit(99)} with {cmd:dkna(99)} brings those respondents
+{pstd}But who hasn't thought much about the issue? Replacing {cmd:nograph(99)} with {cmd:dkna(99)} brings those respondents
 back and plots them beside the middle category.
 
 {phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) dkna(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense}{p_end}

@@ -6,7 +6,7 @@
 *     cd "~/Downloads"
 *     do swissplot_figures.do
 * It makes a folder called swissplot_images with 9 PNG files, and a zip file,
-* swissplot_images.zip, that holds the same files. It needs swissplot 0.5.1 or later.
+* swissplot_images.zip, that holds the same files. It needs swissplot 0.6.0 or later.
 ********************************************************************************
 
 version 16
@@ -19,13 +19,13 @@ capture mkdir swissplot_images
 sysuse swissplot_anes, clear
 
 * Do Democrats and Republicans want different things from government?
-swissplot services [aw=V240108a], omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
+swissplot services [aw=V240108a], nograph(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
 graph export "swissplot_images/services.png", width(2100) replace
 
-swissplot services [aw=V240108a], over(pid3) omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
+swissplot services [aw=V240108a], over(pid3) nograph(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
 graph export "swissplot_images/services_party.png", width(2100) replace
 
-swissplot services [aw=V240108a], over(pid3) omit(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense totals
+swissplot services [aw=V240108a], over(pid3) nograph(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense totals
 graph export "swissplot_images/services_totals.png", width(2100) replace
 
 swissplot services [aw=V240108a], over(pid3) dkna(99) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense
