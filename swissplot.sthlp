@@ -285,6 +285,8 @@ agreement at the top.
 
 {phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense vertical}{p_end}
 
+{phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) by(agegrp) metacat(1/3 "Less" 4 "Middle" 5/7 "More") neutralhead("Neutral") intense totals vertical}{p_end}
+
 {title:Stored results}
 
 {pstd}{cmd:r(xsize)}, {cmd:r(ysize)}, and {cmd:r(legendorder)}.

@@ -5,7 +5,7 @@
 * folder where you want the figures:
 *     cd "~/Downloads"
 *     do swissplot_figures.do
-* It makes a folder called swissplot_images with 10 PNG files, and a zip file,
+* It makes a folder called swissplot_images with 11 PNG files, and a zip file,
 * swissplot_images.zip, that holds the same files. It needs swissplot 0.7.0 or later.
 ********************************************************************************
 
@@ -58,6 +58,9 @@ graph export "swissplot_images/age_panels.png", width(2100) replace
 * How to plot vertical bars
 swissplot services [aw=V240108a], over(pid3) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense vertical
 graph export "swissplot_images/services_vertical.png", width(2100) replace
+
+swissplot services [aw=V240108a], over(pid3) by(agegrp) metacat(1/3 "Less" 4 "Middle" 5/7 "More") neutralhead("Neutral") intense totals vertical
+graph export "swissplot_images/age_panels_vertical.png", width(2100) replace
 
 * One zip file with all the figures
 zipfile swissplot_images, saving(swissplot_images.zip, replace)

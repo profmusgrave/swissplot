@@ -148,6 +148,14 @@ swissplot services [aw=V240108a], over(pid3) ///
 
 <img src="images/services_vertical.png" width="620" alt="Views on government services by party, as vertical bars">
 
+```stata
+swissplot services [aw=V240108a], over(pid3) by(agegrp) ///
+    metacat(1/3 "Less" 4 "Middle" 5/7 "More") ///
+    neutralhead("Neutral") intense totals vertical
+```
+
+<img src="images/age_panels_vertical.png" width="700" alt="Views on government services by party, as vertical bars, one panel per age group">
+
 [`swissplot_figures.do`](swissplot_figures.do) draws every figure on this page.
 
 ## References
