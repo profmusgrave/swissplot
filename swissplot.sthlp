@@ -11,20 +11,19 @@
 {cmd:swissplot} {varlist} {ifin} {weight} [{cmd:,} {it:options}]
 
 {pstd}
-Each variable in {varlist} is an ordinal item with integers. Multiple variables must be on the same scale.
+Each variable in {varlist} is an ordinal item coded as integers. Multiple variables must be on the same scale.
 aweights, fweights, iweights, and pweights are allowed.
 
 {pstd}
 By default, {cmd:swissplot} treats the left-most categories as "negative", the middle category as neutral, and
 the right-most as "positive". If the number of categories is even, the scale is split in half, leaving no
 neutral column. By default, values that stand apart from the scale's range, such as a value of 9 standing for
-"Don't know" in a 1-5 item, become a second neutral category, stacked after the first one (in that example, the
-score of "3" by default). Users can override these options.
+"Don't know" in a 1-5 item, become a second category treated as neutral, stacked after the first one (in that
+example, the score of "3" by default). Users can override these options.
 
 {title:Quick reference}
 
-{pstd}Each number is an answer's value, shown where it is plotted. The vertical line is the dividing line between the two
-sides, and neutral answers stand apart at the far left.
+{pstd}The following table shows how {cmd:swissplot}'s options and defaults plot the values in the data.
 
 {col 5}{hline 75}
 {col 5}Scale{col 37}Add{col 49}Default{col 67}With {cmd:intense}
@@ -97,7 +96,7 @@ the side.
 Likert scale (1 "Strongly oppose", 2 "Oppose", etc.), users could specify three meta-categories:
 {cmd:metacat(1 2 "Oppose" 3 "Neither" 4 5 "Support")}. With three meta-categories, the one with the middle values is
 neutral unless {cmd:neutral()} says otherwise. The order in which they are listed does not matter; to change which side
-they appear on, use {cmd:lefthigh}.
+of the plot they appear on, use {cmd:lefthigh}.
 
 {phang}{opt lefth:igh} puts the high values on the left. By default, low values go on the left and high values on the
 right, which suits items that run from negative to positive. Use {cmd:lefthigh} when an item runs from positive to
@@ -113,8 +112,8 @@ instance, "Don't know" responses that are not on the scale but should be reporte
 apart from the scale. These answers count in the percentages.
 
 {phang}{opt omit(numlist)} names values to leave out, such as {cmd:omit(-9/-1)}. They are dropped from both the graph
-and the percentages, so there is no need to set them to missing first. A value cannot also appear in {cmd:metacat()},
-{cmd:neutral()}, or {cmd:dkna()}.
+and the percentages in the chart. An omitted value cannot also appear in {cmd:metacat()}, {cmd:neutral()}, or
+{cmd:dkna()}.
 
 {phang}{opt int:ense} places the most extreme values next to the dividing line. By default, answers follow the order of
 the variable, or the reverse with {cmd:lefthigh}, so the extreme values are at the outer ends. In a four-category
@@ -125,22 +124,26 @@ the variable first.
 
 {dlgtab:Rows, blocks, and panels}
 
-{phang}{opt over(varlist)} gives the rows. With several variables, each gets its own panel. If
-omitted, each variable in {varlist} is one row.
+{phang}{opt over(varlist)} specifies the rows by another categorical variable. If omitted, each variable in the main
+{varlist} is plotted on one row. If {cmd:over()} lists several variables, each gets its own panel.
 
-{phang}{opt over2(varname)} groups the rows, with the group name rotated at the left.
+{phang}{opt over2(varname)} groups the rows. The group name is rotated at the left.
 
-{phang}{opt by(varname)} gives one panel per level. It cannot be combined with several variables in {cmd:over()}.
+{phang}{opt by(varname)} draws a separate panel for each value of the variable specified, such as one panel for
+each age group. Use it with no more than one variable in {cmd:over()}, because several variables there already produce
+one panel each.
 
-{phang}{opt col:s(#)} sets the number of panels per line; the default is 2.
+{phang}{opt col:s(#)} sets the number of panels per row of the figure; the default is 2.
 
-{phang}{cmd:sort(}{it:what} [{cmd:,} {cmd:reverse within last(}{it:numlist}{cmd:)}]{cmd:)} sorts the rows, largest share at the
-top. {it:what} is {cmd:left}, {cmd:right}, {cmd:neutral}, {cmd:net} (right minus left), or answer values, such as
-{cmd:sort(4 5)}. {cmd:reverse} puts the smallest at the top. {cmd:last()} keeps the listed values of {cmd:over()} at the
-bottom. All blocks and panels share one order, based on their average, unless {cmd:within} sorts each block separately.
+{phang}{cmd:sort(}{it:what} [{cmd:,} {cmd:reverse within last(}{it:numlist}{cmd:)}]{cmd:)} sorts the rows by one of the
+plotted values, with the largest at the top. {it:what} is {cmd:left}, {cmd:right}, {cmd:neutral}, {cmd:net} (right minus
+left), or answer values, such as {cmd:sort(4 5)}. (By default, you might think of these as opposition, support, neutral,
+or net support.) {cmd:reverse} places the smallest value at the top. {cmd:last()} keeps the listed values of the
+{cmd:over()} variable at the bottom of the plot. {cmd:within} sorts each group or panel separately; otherwise, they all
+share one order.
 
 {pstd}{cmd:over()}, {cmd:over2()}, and {cmd:by()} accept numeric or string variables. Rows run from top to bottom in
-ascending order unless {cmd:sort()} is given, so there is no need to reverse a variable first.
+ascending order unless {cmd:sort()} is given.
 
 {dlgtab:Labels}
 
@@ -257,7 +260,7 @@ agreement at the top.
 
 {pstd}{cmd:swissplot} also supports plotting multiple panels.
 
-{phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) by(sex) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense totals}{p_end}
+{phang2}{cmd:. swissplot services [aw=V240108a], over(pid3) by(agegrp) metacat(1/3 "Less" 4 "Middle" 5/7 "More") intense totals}{p_end}
 
 {title:Stored results}
 
