@@ -170,7 +170,8 @@ bars from left to right. {opt noleg:end} drops the legend.
 
 {phang}{opt minl:abel(#)} leaves segments below # percent unnumbered; the default is 6. Numbers too wide for their segment are
 also left out.
-{opt nonum:bers} drops all numbers inside the bars. {opt for:mat(%fmt)} sets their format.
+{opt nonum:bers} drops all numbers inside the bars. {opt for:mat(%fmt)} sets the format of the
+numbers and totals, such as {cmd:format(%3.1f)} for one decimal place; the default is %2.0f.
 
 {dlgtab:Appearance}
 
@@ -194,7 +195,7 @@ height follows from the number of rows.
 {title:Examples}
 
 {pstd}The package includes a small extract, {cmd:swissplot_anes}, which presents data from the American National
-Election Studies (ANES).
+Election Studies (ANES) 2024 Time Series Study (American National Election Studies 2025).
 
 {phang2}{cmd:. sysuse swissplot_anes, clear}{p_end}
 
@@ -283,9 +284,6 @@ and 5.6. Claude also created the final formatting.
 {pstd}MIT License. Copyright (c) 2026 Paul Musgrave.
 
 {title:References}
-
-{phang}American National Election Studies. Time Series Cumulative Data File (1948-2024).
-{browse "https://electionstudies.org/data-center/anes-time-series-cumulative-data-file/"}
 
 {phang}American National Election Studies. 2025. ANES 2024 Time Series Study Full Release [dataset and documentation].
 {browse "https://electionstudies.org/data-center/2024-time-series-study/"}
