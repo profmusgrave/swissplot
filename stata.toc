@@ -1,0 +1,4 @@
+v 3
+d swissplot: diverging stacked bars with the neutral category on its own baseline
+d Paul Musgrave, Georgetown University in Qatar
+p swissplot Diverging stacked bars for Likert items, with neutrals to the side

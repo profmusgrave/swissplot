@@ -1,0 +1,19 @@
+v 3
+d swissplot. Diverging stacked bars for Likert items, with the neutral category on its own baseline
+d
+d swissplot draws diverging stacked bars for survey items. Neutral answers stand
+d to the side on their own baseline, so agreement, disagreement, and neutrality
+d can each be compared across rows.
+d
+d Example data: swissplot_anes.dta, an extract from the ANES 2024 Time Series
+d (American National Election Studies 2025).
+d
+d Requires: Stata version 16
+d Distribution-Date: 20261223
+d Author: Paul Musgrave, Georgetown University in Qatar
+d License: MIT (code)
+f swissplot.ado
+f swissplot.sthlp
+F swissplot_anes.dta
+f make_swissplot_anes.do
+f LICENSE.txt
