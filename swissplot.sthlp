@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.7.0  23dec2026}{...}
+{* *! version 0.7.1  23dec2026}{...}
 {title:Title}
 
 {p2colset 5 20 22 2}{...}
@@ -205,9 +205,10 @@ the numbers inside the bars, one per answer.
 
 {phang}{opt xsiz:e(#)} and {opt ysiz:e(#)} set the figure size in inches. The default width is 7, and the
 height follows from the number of rows. With {cmd:vertical}, both follow from the number of bars, up to 7.5 inches wide
-and 9 inches tall.
+and 9 inches tall, plus any titles.
 
-{phang}{it:twoway_options}, such as {cmd:name()}, {cmd:scheme()}, {cmd:title()}, and {cmd:note()}, are passed through.
+{phang}{it:twoway_options}, such as {cmd:name()}, {cmd:scheme()}, {cmd:title()}, and {cmd:note()}, are passed through. The graph gets
+taller to make room for titles and notes, unless you set {cmd:ysize()}.
 
 {title:Examples}
 

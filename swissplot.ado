@@ -1,4 +1,4 @@
-*! swissplot 0.7.0  23dec2026
+*! swissplot 0.7.1  23dec2026
 *! Diverging stacked bars for Likert items, with the neutral category on its own baseline
 
 program define swissplot, rclass
@@ -15,7 +15,9 @@ program define swissplot, rclass
 		NUMSize(real 0) ROWSize(real 0) ITEMSize(real 10.5)					///
 		HEADSize(real 9) PANELSize(real 13) LEGENDSize(real 8.5)			///
 		BARWidth(real .88) COLs(integer 0) XSIZe(real 0) YSIZe(real 0)		///
-		SCHeme(string) SORT(string) VERTical LEGENDPos(string) * ]
+		SCHeme(string) SORT(string) VERTical LEGENDPos(string)			///
+		TItle(string asis) SUBtitle(string asis) NOTE(string asis)			///
+		CAPtion(string asis) * ]
 
 	if !inlist("`legendpos'", "", "right", "bottom") {
 		display as error "legendpos() must be right or bottom"
@@ -25,6 +27,14 @@ program define swissplot, rclass
 		display as error "legendpos(right) works only with vertical"
 		exit 198
 	}
+	* Titles and notes: twoway options, sized in points by swissplot_titles
+	local ttltext ""
+	foreach t in title subtitle note caption {
+		if `"``t''"' != "" local ttltext `ttltext' `t'(``t'')
+	}
+	local ttlin   = 0
+	local ttlopts ""
+	local autoy   = (`ysize' == 0)
 	marksample touse, novarlist
 
 	* String variables in over(), over2(), and by() are encoded on the fly
@@ -1091,13 +1101,14 @@ program define swissplot, rclass
 			local headup = 4 + 1.2*`itemsize'*`nil' + 1.7*`panelsize'*`showpanel'
 			local line   = 1.15*`headsize'
 			local vp     = 1.6
+			if !`autoy' & `"`ttltext'"' != "" swissplot_titles, xsize(`xsize') ysize(`ysize') `ttltext'
 			forvalues pass = 1/3 {
 				local gappt = 6*`hasneut'
 				if `hasneut' local gappt = max(`gappt', `line'*(`hlN' + `hlL') + 6 - (`maxL' + `maxN')*`vp' - `totpt')
 				local padpt = max(0, `line'*`hlR' + 3 - `maxR'*`vp' - `totpt')
 				local fixed = `prows'*(2*`totpt' + `gappt' + `padpt' + `labpt' + `headup') + 14*(`prows' - 1) + `legpt'
 				local ymax  = 9
-				if `ysize' != 0 local ymax = `ysize'
+				if `ysize' != 0 local ymax = `ysize' - `ttlin'
 				local vfit = (72*`ymax' - 20 - `fixed')/(`prows'*(`maxL' + `maxN' + `maxR'))
 				local vp   = `vfit'
 				if `ysize' == 0 local vp = min(1.6, `vfit')
@@ -1543,12 +1554,21 @@ program define swissplot, rclass
 		if "`scheme'" != "" local scheme scheme(`scheme')
 	}
 
+	* Titles and notes add their own height, so the bars keep their size
+	if `"`ttltext'"' != "" {
+		if `autoy' {
+			swissplot_titles, xsize(`xsize') body(`ysize') `ttltext'
+			local ysize = round(`ysize' + `ttlin', .01)
+		}
+		else swissplot_titles, xsize(`xsize') ysize(`ysize') `ttltext'
+	}
+
 	twoway `plots', `heads' legend(off)									///
 		yscale(off range(`ylo' `ytop')) xscale(off range(`xleft' `xend'))	///
 		ylabel(none) xlabel(none) ytitle("") xtitle("")						///
 		plotregion(margin(zero) lstyle(none) color(white))								///
 		graphregion(color(white) margin(small))								///
-		xsize(`xsize') ysize(`ysize') `scheme' `options'
+		xsize(`xsize') ysize(`ysize') `scheme' `ttlopts' `options'
 
 	restore
 
@@ -1566,4 +1586,85 @@ program define swissplot_sort, sclass
 	sreturn local reverse `reverse'
 	sreturn local within  `within'
 	sreturn local last    `last'
+end
+
+* Titles and notes go to twoway as typed. This adds a text size in points where no
+* size() was typed, and works out the height they need. Returns ttlopts (options for
+* twoway) and ttlin (inches) to the caller. ysize() is a fixed figure height;
+* otherwise body() is the height of the figure without titles.
+program define swissplot_titles
+	version 16
+	syntax , XSIZe(real) [YSIZe(real 0) BODY(real 0) TItle(string asis)		///
+		SUBtitle(string asis) NOTE(string asis) CAPtion(string asis)]
+
+	* Relative sizes depend on the shorter side of the figure, and so on its height,
+	* which depends on the sizes: settle them in a few passes
+	local inches = 0
+	forvalues pass = 1/6 {
+		local high = cond(`ysize' > 0, `ysize', `body' + `inches')
+		local short = 72*min(`xsize', `high')
+		local points = 0
+		local out ""
+		foreach t in title subtitle note caption {
+			if `"``t''"' == "" continue
+			local default = cond("`t'" == "title", 14, cond("`t'" == "subtitle", 10.5, 8))
+			_parse comma text rest : `t'
+			swissplot_tsub `rest'
+			if `"`s(size)'"' != ""   local out `out' `t'(``t'')
+			else if `"`rest'"' != "" local out `out' `t'(``t'' size(`default'pt))
+			else                     local out `out' `t'(``t'', size(`default'pt))
+
+			* Beside the graph or inside it, the text adds no height
+			if inlist("`s(clock)'", "2", "3", "4", "8", "9", "10") | "`s(ring)'" == "0" continue
+
+			* Each quoted string is a line
+			gettoken first : text, qed(quoted)
+			local lines = 1
+			if `quoted' local lines : word count `text'
+			if `lines' == 1 & `"`first'"' == "" continue
+			swissplot_tpts `t' `default' `short' `"`s(size)'"'
+			local points = `points' + 1.2*r(points)*`lines' + 4 + .035*`short'
+		}
+		local inches = `points'/72
+	}
+	c_local ttlin   `inches'
+	c_local ttlopts `out'
+end
+
+* Finds the suboptions of a title that affect its height
+program define swissplot_tsub, sclass
+	version 16
+	sreturn clear
+	syntax [, Size(string) POSition(string) RIng(string) *]
+	sreturn local size  `"`size'"'
+	sreturn local clock `"`position'"'
+	sreturn local ring  `"`ring'"'
+end
+
+* Converts a Stata text size to points
+program define swissplot_tpts, rclass
+	version 16
+	args title default short size
+	local names  tiny   vsmall small  medsmall medium medlarge large  vlarge huge   vhuge
+	local shares 1.3889 2.0833 2.7778 3.4722   3.8194 4.1667   4.8611 5.5556 6.9444 9.7222
+	local pts = .
+	if regexm(`"`size'"', "^([0-9.]+) *(pt|in|cm)$") {
+		local pts = real(regexs(1))*cond(regexs(2) == "pt", 1, cond(regexs(2) == "in", 72, 72/2.54))
+	}
+	else if regexm(`"`size'"', "^([0-9.]+) *(rs)?$") local pts = real(regexs(1))/100*`short'
+	else if `"`size'"' != "" {
+		* A multiple such as *1.5 is relative to the usual size of a title or note
+		local factor = 1
+		if substr(`"`size'"', 1, 1) == "*" {
+			local factor = real(substr(`"`size'"', 2, .))
+			local size = cond("`title'" == "title", "large", cond("`title'" == "note", "small", "medium"))
+		}
+		local k : list posof `"`size'"' in names
+		if `k' > 0 {
+			local share : word `k' of `shares'
+			local pts = `factor'*`share'/100*`short'
+		}
+	}
+	if missing(`pts') local pts = `default'
+	return scalar points = `pts'
 end
