@@ -1,6 +1,7 @@
 # <img src="images/swissplot_hex.png" align="right" height="160" alt="swissplot logo: the Swiss flag as a hexagon, with the arms of the cross drawn as rows of bars and the gray left arm set apart"> swissplot 
 
 [![installs](https://img.shields.io/github/downloads/profmusgrave/swissplot/swissplot.ado?label=installs)](https://github.com/profmusgrave/swissplot/releases)
+![views](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprofmusgrave%2Fswissplot%2Ftraffic%2Fviews.json)
 
 A Stata command for diverging stacked bars in which neutral answers stand to the side, on their own baseline. Agreement, disagreement, and neutrality can each be compared across rows.
 
