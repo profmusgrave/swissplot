@@ -1,0 +1,49 @@
+name: Traffic badge
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # daily, 03:17 UTC
+  workflow_dispatch:        # adds a "Run workflow" button
+
+permissions:
+  contents: write           # lets the job push to the "traffic" branch
+
+jobs:
+  views:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Update the running total of page views
+        env:
+          GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          # GitHub reports only the last 14 days, one row per day
+          gh api "repos/$GITHUB_REPOSITORY/traffic/views" > "$RUNNER_TEMP/new.json"
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Keep the numbers on their own branch, away from the package files
+          if git ls-remote --exit-code --heads origin traffic > /dev/null; then
+            git fetch --depth=1 origin traffic
+            git switch -C traffic FETCH_HEAD
+          else
+            git switch --orphan traffic
+            echo '{}' > history.json
+          fi
+
+          # Merge by date, so overlapping days are never counted twice
+          jq -s '.[0] + (.[1].views | map({(.timestamp[:10]): .count}) | add // {})' \
+            history.json "$RUNNER_TEMP/new.json" > "$RUNNER_TEMP/history.json"
+          mv "$RUNNER_TEMP/history.json" history.json
+
+          # The file shields.io reads
+          jq '{schemaVersion: 1, label: "views", message: ([.[]] | add // 0 | tostring), color: "blue"}' \
+            history.json > views.json
+
+          git add history.json views.json
+          git diff --cached --quiet || git commit -qm "Update page views"
+          git push origin traffic
