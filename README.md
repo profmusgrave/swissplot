@@ -1,4 +1,6 @@
-# <img src="images/swissplot_hex.png" align="right" height="160" alt="swissplot logo: the Swiss flag as a hexagon, with the arms of the cross drawn as rows of bars and the gray left arm set apart"> swissplot
+# <img src="images/swissplot_hex.png" align="right" height="160" alt="swissplot logo: the Swiss flag as a hexagon, with the arms of the cross drawn as rows of bars and the gray left arm set apart"> swissplot 
+
+[![installs](https://img.shields.io/github/downloads/profmusgrave/swissplot/swissplot.ado?label=installs)](https://github.com/profmusgrave/swissplot/releases)
 
 A Stata command for diverging stacked bars in which neutral answers stand to the side, on their own baseline. Agreement, disagreement, and neutrality can each be compared across rows.
 
@@ -7,7 +9,7 @@ Requires Stata 16 or later.
 ## Install
 
 ```stata
-net install swissplot, from("https://raw.githubusercontent.com/profmusgrave/swissplot/main") replace
+net install swissplot, from("https://github.com/profmusgrave/swissplot/releases/latest/download") replace
 ```
 
 Then type `help swissplot`.
